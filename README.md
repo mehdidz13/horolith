@@ -50,6 +50,7 @@ Avec Foundry, `forge build` compile le projet tel quel. Pour une première analy
 - **Une adresse mûre n'est pas une personne.** Quelqu'un qui répartit 10 Minutes sur 10 adresses a 10 places dans la file. Chaque place immobilise une vraie unité : ça revient à jouer au prorata de ce qu'on tient, dans l'ordre d'ancienneté.
 - **Le créateur reçoit 1 jour, 1 heure, 1 minute et 1 seconde par an, pour toujours** : 90 061 secondes, environ 0,29 % du temps d'une année. C'est la seule part réservée ; il n'y a pas d'administrateur. Ces unités font de lui un détenteur comme les autres dans les files.
 - **L'émission dépend de l'activité** : une seconde n'existe que si quelqu'un l'attrape dans son bloc.
+- **Aucune promesse de valeur.** Le créateur n'apporte qu'une liquidité symbolique (environ un euro) sur la paire officielle. Toute liquidité supplémentaire vient des participants qui croient au projet. Aucun prix n'est garanti, soutenu ou défendu, et le créateur ne vend rien.
 
 ## Déployer
 

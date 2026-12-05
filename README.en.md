@@ -50,6 +50,7 @@ With Foundry, `forge build` compiles the project as is. For a first automated se
 - **A mature address is not a person.** Someone who spreads 10 Minutes over 10 addresses gets 10 places in line. Each place locks a real unit: it amounts to playing pro rata to what one holds, in order of seniority.
 - **The creator receives 1 day, 1 hour, 1 minute and 1 second every year, forever**: 90,061 seconds, about 0.29% of a year's time. It is the only reserved share; there is no admin. Those units make the creator a holder like any other in the lines.
 - **Emission depends on activity**: a second only exists if someone catches it in its block.
+- **No promise of value.** The creator only provides symbolic liquidity (about one euro) on the official pair. Any further liquidity comes from participants who believe in the project. No price is guaranteed, supported or defended, and the creator sells nothing.
 
 ## Deploying
 
