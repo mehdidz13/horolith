@@ -11,7 +11,7 @@ Contract for the **Base** network, Solidity 0.8.26. No admin, no pause, no hidde
 | `src/Horolith.sol` | The core: seconds faucet, condensation, pioneers, tier faucets, maturation, line of seniority, Year forged off-calendar, creator's share, official pair |
 | `src/HorolithUnit.sol` | The six tokens (hSEC, hMIN, hHOUR, hDAY, hMONTH, HORO): ERC-20 with no decimals, maturation, transfers to the core refused |
 | `src/HorolithCalendar.sol` | The protocol calendar: 360 public days (12 months of 30 days) plus off-calendar days, in UTC |
-| `test/test_horolith.py` | 25 tests on a local EVM |
+| `test/test_horolith.py` | 27 tests on a local EVM |
 | `remix/Horolith_remix.sol` | Single-file version for deploying with Remix (same code as `src/`) |
 | `test/helpers/TestHelpers.sol` | **Test-only** contracts, never deployed |
 | `lib/openzeppelin-contracts/` | The 5 OpenZeppelin 5.1.0 files used (MIT license) |
@@ -24,7 +24,7 @@ Contract for the **Base** network, Solidity 0.8.26. No admin, no pause, no hidde
 4. **Tier faucets, by seniority**: 1 Minute per hour, 1 Hour per day, 1 Day per month, 1 Month per year. In every 120-second window of a public day, 21 seconds are reserved for the active tiers (2 Minutes, 5 Hours, 4 Days, 10 Months): the total stays exactly one second per second. *Seconds are hunted, units are waited for*: during a release's window (the period after the one that produced it), mature holders call `participate(tier)`, whenever they want and in any order. When the window closes, the release goes to whoever has held the unit the longest; `settle(tier)` pays it (anyone can call it, and `participate` does it too). Winning restarts maturation: the winner goes back to the end of the line. A winner who no longer holds the unit when it is paid loses the release. No candidate: the release is lost.
 5. **Maturation**: to take part at a tier faucet, an address must have held the unit for one period of that faucet (1 hour, 1 day, 30 days, 365 days). It starts when the address begins holding the unit and restarts after each win. **Receiving more units does not restart it**: nobody can block a rival by sending them a unit. Sending one's own balance to oneself does not restart it either. It never restricts transfers.
 6. **Year**: no faucet. It can only be forged **during the off-calendar days**, and **only one Year in the whole world per civil year** (UTC). Each year's forger is recorded forever (`yearForger`).
-7. **Calendar and creator's share**: 360 public days (12 months of 30 days), then 5 off-calendar days (6 in leap years). Their first **1 day, 1 hour, 1 minute and 1 second** (90,061 seconds) are closed and go to the creator: `payCreator(year)` pays 1 hDAY, 1 hHOUR, 1 hMIN and 1 hSEC (in Seconds for a tier no pioneer has opened yet). Anyone can call it; the amount can never change. The rest of the off-calendar days belongs entirely to the seconds faucet.
+7. **The founder's second and the calendar**: the last second of every minute (UTC) belongs to the creator, **forever**: 1 second in 60. It never belongs to the seconds faucet and nobody needs to catch it: it accrues on its own, and `payCreator()` mints everything due to the creator, as hSEC (anyone can call it, only the creator receives, the amount can never change). Seconds 1 to 59 of each minute are for everyone. The calendar has 360 public days (12 months of 30 days), then 5 off-calendar days (6 in leap years), the only days when the Year can be forged; apart from the founder's second, they belong entirely to the seconds faucet.
 8. **Official pair**: the hSEC/WETH pair is created empty on Uniswap v2 at deployment and its address is recorded (`officialPair`). The contract adds no liquidity. Nothing can stop other markets from existing: this is simply the one the contract recognizes.
 
 Every rule is also explained in the code comments.
@@ -40,7 +40,7 @@ node compile.js src/Horolith.sol test/helpers/TestHelpers.sol
 python test/test_horolith.py
 ```
 
-Expected: `25/25 tests reussis`.
+Expected: `27/27 tests reussis`.
 
 With Foundry, `forge build` compiles the project as is. For a first automated security scan: `slither .`
 
@@ -48,13 +48,13 @@ With Foundry, `forge build` compiles the project as is. For a first automated se
 
 - **The seconds faucet is a race; the tier faucets are not.** Seconds will mostly go to bots: they are the ore. For units, speed is useless: only seniority counts.
 - **A mature address is not a person.** Someone who spreads 10 Minutes over 10 addresses gets 10 places in line. Each place locks a real unit: it amounts to playing pro rata to what one holds, in order of seniority.
-- **The creator receives 1 day, 1 hour, 1 minute and 1 second every year, forever**: 90,061 seconds, about 0.29% of a year's time. It is the only reserved share; there is no admin. Those units make the creator a holder like any other in the lines.
+- **One second in 60 belongs to the creator, forever**: the last of each minute, about 1.67% of all the time created, whether or not anyone catches it. It is the only reserved share; there is no admin, and the rule is written in the code. The creator is also a holder like any other in the lines.
 - **Emission depends on activity**: a second only exists if someone catches it in its block.
 - **No promise of value.** The creator only provides symbolic liquidity (about one euro) on the official pair. Any further liquidity comes from participants who believe in the project. No price is guaranteed, supported or defended, and the creator sells nothing.
 
 ## Deploying
 
-The constructor takes three parameters: the **creator** address (receives the yearly share), the **Uniswap v2 factory** and **WETH**.
+The constructor takes three parameters: the **creator** address (receives the founder's second), the **Uniswap v2 factory** and **WETH**.
 
 **1. First on the Base Sepolia testnet** (free), without a pair (`0x0`):
 
@@ -90,4 +90,5 @@ Deployed on 5 December 2026 to the Base Sepolia testnet (chain ID 84532), using 
 - Build: solc 0.8.26, EVM cancun, optimizer 200; single file `remix/Horolith_remix.sol`
 - Source verified on Sourcify and Blockscout
 - Details: `Deploiement-Sepolia.md`
+- This rehearsal ran the previous creator rule (90,061 seconds a year), since replaced by the founder's second. Everything else is identical; the new version will be replayed on Sepolia before launch.
 

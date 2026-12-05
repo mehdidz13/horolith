@@ -11,7 +11,7 @@ Contrat pour le réseau **Base**, en Solidity 0.8.26. Aucun administrateur, aucu
 | `src/Horolith.sol` | Le cœur : robinet à secondes, condensation, pionniers, robinets par palier, maturation, file d'ancienneté, Année forgée hors calendrier, part du créateur, paire officielle |
 | `src/HorolithUnit.sol` | Les six jetons (hSEC, hMIN, hHOUR, hDAY, hMONTH, HORO) : ERC-20 sans décimales, maturation, refus des envois au contrat |
 | `src/HorolithCalendar.sol` | Le calendrier du protocole : 360 jours publics (12 mois de 30 jours) et les jours hors calendrier, en heure UTC |
-| `test/test_horolith.py` | 25 tests sur une EVM locale |
+| `test/test_horolith.py` | 27 tests sur une EVM locale |
 | `remix/Horolith_remix.sol` | Version en un seul fichier, pour déployer avec Remix (même code que `src/`) |
 | `test/helpers/TestHelpers.sol` | Contrats **réservés aux tests**, jamais déployés |
 | `lib/openzeppelin-contracts/` | Les 5 fichiers d'OpenZeppelin 5.1.0 utilisés (licence MIT) |
@@ -24,7 +24,7 @@ Contrat pour le réseau **Base**, en Solidity 0.8.26. Aucun administrateur, aucu
 4. **Robinets par palier, à l'ancienneté** : 1 Minute par heure, 1 Heure par jour, 1 Jour par mois, 1 Mois par an. Toutes les 120 secondes d'un jour public, 21 secondes sont réservées aux paliers actifs (2 Minutes, 5 Heures, 4 Jours, 10 Mois) : le total reste exactement une seconde par seconde. *Les secondes se chassent, les unités s'attendent* : pendant la fenêtre d'un lot (la période qui suit celle qui l'a produit), les détenteurs mûrs s'inscrivent avec `participate(palier)`, quand ils veulent et dans n'importe quel ordre. À la fermeture, le lot va à celui qui détient l'unité depuis le plus longtemps ; `settle(palier)` le verse (n'importe qui peut l'appeler, et `participate` le fait aussi). Gagner remet la maturation à zéro : le gagnant repart en fin de file. Celui qui ne détient plus l'unité au moment du versement perd le lot. Sans candidat, le lot est perdu.
 5. **Maturation** : pour s'inscrire à un robinet de palier, il faut détenir l'unité depuis une période de ce robinet (1 heure, 1 jour, 30 jours, 365 jours). Elle démarre quand l'adresse commence à détenir l'unité et repart de zéro après chaque gain. **Recevoir des unités en plus ne la remet pas à zéro** : personne ne peut bloquer un rival en lui envoyant une unité. S'envoyer son propre solde ne la remet pas à zéro non plus. Elle ne bloque jamais les échanges.
 6. **Année** : pas de robinet. Elle se forge **seulement pendant les jours hors calendrier**, et **une seule Année dans le monde entier par année civile** (UTC). Le forgeron de chaque année est inscrit pour toujours (`yearForger`).
-7. **Calendrier et part du créateur** : 360 jours publics (12 mois de 30 jours), puis 5 jours hors calendrier (6 les années bissextiles). Leurs premiers **1 jour, 1 heure, 1 minute et 1 seconde** (90 061 secondes) sont fermés et reviennent au créateur : `payCreator(année)` lui verse 1 hDAY, 1 hHOUR, 1 hMIN et 1 hSEC (en secondes pour un palier pas encore ouvert par un pionnier). N'importe qui peut l'appeler, le montant ne peut pas changer. Le reste des jours hors calendrier va entièrement au robinet à secondes.
+7. **La seconde du fondateur et le calendrier** : la dernière seconde de chaque minute (UTC) revient au créateur, **pour toujours** : 1 seconde sur 60. Elle n'appartient jamais au robinet à secondes et personne n'a besoin de l'attraper : elle s'accumule toute seule, et `payCreator()` verse au créateur, en hSEC, tout ce qui est dû (n'importe qui peut l'appeler, le créateur seul reçoit, le montant ne peut pas changer). Les secondes 1 à 59 de chaque minute sont pour tout le monde. Le calendrier compte 360 jours publics (12 mois de 30 jours), puis 5 jours hors calendrier (6 les années bissextiles), les seuls où l'Année peut être forgée ; hors la seconde du fondateur, ils vont entièrement au robinet à secondes.
 8. **Paire officielle** : la paire hSEC/WETH est créée vide sur Uniswap v2 au déploiement et son adresse est inscrite (`officialPair`). Le contrat n'y met aucune liquidité. Rien n'empêche d'autres marchés d'exister : c'est simplement celle que le contrat reconnaît.
 
 Toutes les règles sont aussi expliquées en commentaires dans le code, en anglais. Une version anglaise de ce README est dans `README.en.md`.
@@ -40,7 +40,7 @@ node compile.js src/Horolith.sol test/helpers/TestHelpers.sol
 python test/test_horolith.py
 ```
 
-Résultat attendu : `25/25 tests reussis`.
+Résultat attendu : `27/27 tests reussis`.
 
 Avec Foundry, `forge build` compile le projet tel quel. Pour une première analyse de sécurité automatique : `slither .`
 
@@ -48,13 +48,13 @@ Avec Foundry, `forge build` compile le projet tel quel. Pour une première analy
 
 - **Le robinet à secondes est une course, les robinets de palier non.** Les secondes iront surtout à des robots : c'est le minerai. Pour les unités, la vitesse ne sert à rien : seule l'ancienneté compte.
 - **Une adresse mûre n'est pas une personne.** Quelqu'un qui répartit 10 Minutes sur 10 adresses a 10 places dans la file. Chaque place immobilise une vraie unité : ça revient à jouer au prorata de ce qu'on tient, dans l'ordre d'ancienneté.
-- **Le créateur reçoit 1 jour, 1 heure, 1 minute et 1 seconde par an, pour toujours** : 90 061 secondes, environ 0,29 % du temps d'une année. C'est la seule part réservée ; il n'y a pas d'administrateur. Ces unités font de lui un détenteur comme les autres dans les files.
+- **Une seconde sur 60 est au créateur, pour toujours** : la dernière de chaque minute, soit environ 1,67 % de tout le temps créé, qu'elle soit attrapée ou non. C'est la seule part réservée ; il n'y a pas d'administrateur, et la règle est écrite dans le code. Le créateur est aussi un détenteur comme les autres dans les files.
 - **L'émission dépend de l'activité** : une seconde n'existe que si quelqu'un l'attrape dans son bloc.
 - **Aucune promesse de valeur.** Le créateur n'apporte qu'une liquidité symbolique (environ un euro) sur la paire officielle. Toute liquidité supplémentaire vient des participants qui croient au projet. Aucun prix n'est garanti, soutenu ou défendu, et le créateur ne vend rien.
 
 ## Déployer
 
-Le constructeur prend trois paramètres : l'adresse du **créateur** (qui recevra sa part annuelle), la **fabrique Uniswap v2** et le **WETH**.
+Le constructeur prend trois paramètres : l'adresse du **créateur** (qui recevra la seconde du fondateur), la **fabrique Uniswap v2** et le **WETH**.
 
 **1. D'abord sur le réseau de test Base Sepolia** (gratuit), sans paire (`0x0`) :
 
@@ -86,13 +86,13 @@ Déployé le 5 décembre 2026 sur le réseau de test Base Sepolia (ID 84532), av
 - Compilation : solc 0.8.26, EVM cancun, optimiseur 200 ; fichier unique `remix/Horolith_remix.sol`
 - Code vérifié sur Sourcify et Blockscout
 - Détails : `Deploiement-Sepolia.md`
+- Cette répétition portait l'ancienne règle du créateur (90 061 secondes par an), remplacée depuis par la seconde du fondateur. Le reste est identique ; la nouvelle version sera rejouée sur Sepolia avant le lancement.
 
 ## Avant le vrai lancement
 
-- [ ] Tester longuement sur Base Sepolia : attraper, condenser, ouvrir les paliers, s'inscrire aux robinets.
-- [ ] Faire relire le code par au moins un développeur extérieur, et lancer `slither .`
+- [ ] Rejouer la nouvelle version sur Base Sepolia : attraper, `payCreator()`, condenser.
+- [ ] Lancer `slither .`
 - [ ] Vérifier une dernière fois le nom et les symboles.
-- [ ] Obtenir un avis juridique rapide sur MiCA.
 - [ ] Choisir l'adresse du créateur avec soin : elle est inscrite pour toujours. Un portefeuille matériel ou un coffre Safe, jamais une adresse dont les clés pourraient se perdre.
 
 *Une seconde passée ne revient jamais. Ici, elle laisse une trace.*

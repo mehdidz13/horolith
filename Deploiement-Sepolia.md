@@ -2,6 +2,8 @@
 
 Date : 5 décembre 2026
 
+> **Attention** : ce déploiement porte l'**ancienne** règle du créateur (90 061 secondes fermées par an, `payCreator(année)`). Elle a été remplacée le jour même par la **seconde du fondateur** (la dernière seconde de chaque minute, `payCreator()` sans argument). Cette adresse n'est donc plus à jour ; le vrai lancement et la répétition suivante utiliseront le nouveau code (`remix/Horolith_remix.sol`).
+
 - Réseau : Base Sepolia (ID 84532)
 - Adresse du contrat Horolith : `0x5f05a795B85F89597342D784D9b93Dd410F9b242`
 - Transaction de déploiement : `0x5db8b9f34c2e7ce92b2db1e7f6672ba79d7977c761e3743f80f24533b10b0930`
