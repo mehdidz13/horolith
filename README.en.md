@@ -1,0 +1,92 @@
+# Horolith — Proof of Time
+
+> Every second is born once. If no one catches it, it is lost forever.
+
+Contract for the **Base** network, Solidity 0.8.26. No admin, no pause, no hidden function: once deployed, nobody can change it.
+
+## Contents
+
+| File | Purpose |
+| --- | --- |
+| `src/Horolith.sol` | The core: seconds faucet, condensation, pioneers, tier faucets, maturation, line of seniority, Year forged off-calendar, creator's share, official pair |
+| `src/HorolithUnit.sol` | The six tokens (hSEC, hMIN, hHOUR, hDAY, hMONTH, HORO): ERC-20 with no decimals, maturation, transfers to the core refused |
+| `src/HorolithCalendar.sol` | The protocol calendar: 360 public days (12 months of 30 days) plus off-calendar days, in UTC |
+| `test/test_horolith.py` | 25 tests on a local EVM |
+| `remix/Horolith_remix.sol` | Single-file version for deploying with Remix (same code as `src/`) |
+| `test/helpers/TestHelpers.sol` | **Test-only** contracts, never deployed |
+| `lib/openzeppelin-contracts/` | The 5 OpenZeppelin 5.1.0 files used (MIT license) |
+
+## The rules, as coded
+
+1. **Seconds faucet**: in each block, the first call to `catchSeconds()` receives that block's seconds (at most 2 on Base). Older seconds will never be created, and the `SecondsLost` event keeps a trace of them. A lost attempt returns 0 without reverting: here it is an open race, the first transaction executed wins.
+2. **Irreversible condensation** with `condense(tier, count, ingredients)`: 60 Seconds = 1 Minute, 60 Minutes = 1 Hour, 24 Hours = 1 Day, 30 Days = 1 Month, 12 Months = 1 Year (a Horolith).
+3. **Pioneers**: a tier opens the first time it is created from the tier right below. After that, anyone can condense into it from any lower unit and mix units. The pioneer is recorded forever (`tierInfo`).
+4. **Tier faucets, by seniority**: 1 Minute per hour, 1 Hour per day, 1 Day per month, 1 Month per year. In every 120-second window of a public day, 21 seconds are reserved for the active tiers (2 Minutes, 5 Hours, 4 Days, 10 Months): the total stays exactly one second per second. *Seconds are hunted, units are waited for*: during a release's window (the period after the one that produced it), mature holders call `participate(tier)`, whenever they want and in any order. When the window closes, the release goes to whoever has held the unit the longest; `settle(tier)` pays it (anyone can call it, and `participate` does it too). Winning restarts maturation: the winner goes back to the end of the line. A winner who no longer holds the unit when it is paid loses the release. No candidate: the release is lost.
+5. **Maturation**: to take part at a tier faucet, an address must have held the unit for one period of that faucet (1 hour, 1 day, 30 days, 365 days). It starts when the address begins holding the unit and restarts after each win. **Receiving more units does not restart it**: nobody can block a rival by sending them a unit. Sending one's own balance to oneself does not restart it either. It never restricts transfers.
+6. **Year**: no faucet. It can only be forged **during the off-calendar days**, and **only one Year in the whole world per civil year** (UTC). Each year's forger is recorded forever (`yearForger`).
+7. **Calendar and creator's share**: 360 public days (12 months of 30 days), then 5 off-calendar days (6 in leap years). Their first **1 day, 1 hour, 1 minute and 1 second** (90,061 seconds) are closed and go to the creator: `payCreator(year)` pays 1 hDAY, 1 hHOUR, 1 hMIN and 1 hSEC (in Seconds for a tier no pioneer has opened yet). Anyone can call it; the amount can never change. The rest of the off-calendar days belongs entirely to the seconds faucet.
+8. **Official pair**: the hSEC/WETH pair is created empty on Uniswap v2 at deployment and its address is recorded (`officialPair`). The contract adds no liquidity. Nothing can stop other markets from existing: this is simply the one the contract recognizes.
+
+Every rule is also explained in the code comments.
+
+## Running the tests
+
+Requires Node.js and Python 3.
+
+```bash
+npm install
+pip install "eth-tester[py-evm]" web3
+node compile.js src/Horolith.sol test/helpers/TestHelpers.sol
+python test/test_horolith.py
+```
+
+Expected: `25/25 tests reussis`.
+
+With Foundry, `forge build` compiles the project as is. For a first automated security scan: `slither .`
+
+## What to know, plainly
+
+- **The seconds faucet is a race; the tier faucets are not.** Seconds will mostly go to bots: they are the ore. For units, speed is useless: only seniority counts.
+- **A mature address is not a person.** Someone who spreads 10 Minutes over 10 addresses gets 10 places in line. Each place locks a real unit: it amounts to playing pro rata to what one holds, in order of seniority.
+- **The creator receives 1 day, 1 hour, 1 minute and 1 second every year, forever**: 90,061 seconds, about 0.29% of a year's time. It is the only reserved share; there is no admin. Those units make the creator a holder like any other in the lines.
+- **Emission depends on activity**: a second only exists if someone catches it in its block.
+
+## Deploying
+
+The constructor takes three parameters: the **creator** address (receives the yearly share), the **Uniswap v2 factory** and **WETH**.
+
+**1. First on the Base Sepolia testnet** (free), without a pair (`0x0`):
+
+```bash
+forge create src/Horolith.sol:Horolith --rpc-url https://sepolia.base.org --account <your-foundry-account> --broadcast --constructor-args <creator_address> 0x0000000000000000000000000000000000000000 0x4200000000000000000000000000000000000006
+```
+
+**2. Then on Base**, with the official pair:
+
+| Parameter | Address on Base |
+| --- | --- |
+| Uniswap v2 factory | `0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6` |
+| WETH | `0x4200000000000000000000000000000000000006` |
+
+```bash
+forge create src/Horolith.sol:Horolith --rpc-url https://mainnet.base.org --account <your-foundry-account> --broadcast --verify --constructor-args <creator_address> 0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6 0x4200000000000000000000000000000000000006
+```
+
+Use an encrypted Foundry account (`cast wallet import`): never paste a private key in plain text, and never share it.
+
+After deployment, the six token addresses are returned by `unit(0)` to `unit(5)`.
+
+The creator address is recorded forever: use a hardware wallet or a Safe, never an address whose keys could be lost.
+
+*A second gone never returns. Here, it leaves a trace.*
+
+## Rehearsal deployment (Base Sepolia)
+
+Deployed on 5 December 2026 to the Base Sepolia testnet (chain ID 84532), using Remix and MetaMask:
+
+- Contract: `0x5f05a795B85F89597342D784D9b93Dd410F9b242`
+- Constructor: creator = test wallet, Uniswap factory = zero address, WETH = `0x4200000000000000000000000000000000000006`
+- Build: solc 0.8.26, EVM cancun, optimizer 200; single file `remix/Horolith_remix.sol`
+- Source verified on Sourcify and Blockscout
+- Details: `Deploiement-Sepolia.md`
+

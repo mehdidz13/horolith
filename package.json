@@ -1,0 +1,1 @@
+{ "name": "horolith", "private": true, "description": "Horolith - Proof of Time", "dependencies": { "solc": "0.8.26" } }
