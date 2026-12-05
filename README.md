@@ -77,22 +77,28 @@ Utilise un compte chiffré de Foundry (`cast wallet import`) : ne colle jamais t
 
 Après le déploiement, les adresses des six jetons se lisent avec `unit(0)` à `unit(5)`.
 
-## Déploiement de répétition (Base Sepolia)
+## Déploiement réel (Base, mainnet)
 
-Déployé le 5 décembre 2026 sur le réseau de test Base Sepolia (ID 84532), avec Remix et MetaMask :
+Déployé le 5 décembre 2026 sur Base (ID 8453), avec Remix et MetaMask :
 
-- Contrat : `0x5f05a795B85F89597342D784D9b93Dd410F9b242`
-- Constructeur : créateur = portefeuille de test, factory Uniswap = adresse nulle, WETH = `0x4200000000000000000000000000000000000006`
+- Contrat Horolith : `0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc`
+- Transaction de déploiement : `0xf575ab3a7408adbb27f3c78df200edcabf16046e1b34a08a1e5b6531d58196be` (bloc 66423524)
+- Créateur : `0x4Bf25Af80437B2a8c2175B876489d3d9FCE9A802` (inscrit pour toujours)
+- Constructeur : fabrique Uniswap v2 = `0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6`, WETH = `0x4200000000000000000000000000000000000006`
+- Paire officielle hSEC/WETH (créée vide, sans aucune liquidité) : `0xaEc11BC552e4786b97973027c150e04BCDC66886`
 - Compilation : solc 0.8.26, EVM cancun, optimiseur 200 ; fichier unique `remix/Horolith_remix.sol`
-- Code vérifié sur Sourcify et Blockscout
-- Détails : `Deploiement-Sepolia.md`
-- Cette répétition portait l'ancienne règle du créateur (90 061 secondes par an), remplacée depuis par la seconde du fondateur. Le reste est identique ; la nouvelle version sera rejouée sur Sepolia avant le lancement.
+- Code vérifié (correspondance exacte) sur Sourcify et Blockscout
+- Détails et adresses des six jetons : `Deploiement-Base.md`
 
-## Avant le vrai lancement
+Les adresses ci-dessus sont les seules officielles. Toute autre adresse portant le même nom n'est pas liée à ce projet.
 
-- [ ] Rejouer la nouvelle version sur Base Sepolia : attraper, `payCreator()`, condenser.
+## Répétition (Base Sepolia, ancienne règle)
+
+Une répétition a eu lieu sur le réseau de test Base Sepolia (ID 84532), contrat `0x5f05a795B85F89597342D784D9b93Dd410F9b242`. Elle portait l'ancienne règle du créateur, depuis remplacée ; elle n'a aucune valeur. Détails : `Deploiement-Sepolia.md`.
+
+## Ce qui reste à faire
+
 - [ ] Lancer `slither .`
-- [ ] Vérifier une dernière fois le nom et les symboles.
-- [ ] Choisir l'adresse du créateur avec soin : elle est inscrite pour toujours. Un portefeuille matériel ou un coffre Safe, jamais une adresse dont les clés pourraient se perdre.
+- [ ] Créer, si on le souhaite, la liquidité symbolique (environ un euro) sur la paire officielle.
 
 *Une seconde passée ne revient jamais. Ici, elle laisse une trace.*

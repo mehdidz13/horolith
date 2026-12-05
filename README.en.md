@@ -81,14 +81,28 @@ The creator address is recorded forever: use a hardware wallet or a Safe, never 
 
 *A second gone never returns. Here, it leaves a trace.*
 
-## Rehearsal deployment (Base Sepolia)
+## Live deployment (Base mainnet)
 
-Deployed on 5 December 2026 to the Base Sepolia testnet (chain ID 84532), using Remix and MetaMask:
+Deployed on 5 December 2026 to Base (chain ID 8453), using Remix and MetaMask:
 
-- Contract: `0x5f05a795B85F89597342D784D9b93Dd410F9b242`
-- Constructor: creator = test wallet, Uniswap factory = zero address, WETH = `0x4200000000000000000000000000000000000006`
+- Horolith contract: `0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc`
+- Deployment transaction: `0xf575ab3a7408adbb27f3c78df200edcabf16046e1b34a08a1e5b6531d58196be` (block 66423524)
+- Creator: `0x4Bf25Af80437B2a8c2175B876489d3d9FCE9A802` (recorded forever)
+- Constructor: Uniswap v2 factory = `0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6`, WETH = `0x4200000000000000000000000000000000000006`
+- Official hSEC/WETH pair (created empty, no liquidity): `0xaEc11BC552e4786b97973027c150e04BCDC66886`
 - Build: solc 0.8.26, EVM cancun, optimizer 200; single file `remix/Horolith_remix.sol`
-- Source verified on Sourcify and Blockscout
-- Details: `Deploiement-Sepolia.md`
-- This rehearsal ran the previous creator rule (90,061 seconds a year), since replaced by the founder's second. Everything else is identical; the new version will be replayed on Sepolia before launch.
+- Source verified (exact match) on Sourcify and Blockscout
+- Details and the six token addresses: `Deploiement-Base.md`
 
+The addresses above are the only official ones. Any other address using the same name is not linked to this project.
+
+## Rehearsal (Base Sepolia, previous rule)
+
+A rehearsal ran on the Base Sepolia testnet (chain ID 84532), contract `0x5f05a795B85F89597342D784D9b93Dd410F9b242`. It carried the previous creator rule, since replaced; it has no value. Details: `Deploiement-Sepolia.md`.
+
+## Still to do
+
+- [ ] Run `slither .`
+- [ ] Optionally add the symbolic liquidity (about one euro) to the official pair.
+
+*A second gone never returns. Here, it leaves a trace.*
