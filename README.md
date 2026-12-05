@@ -59,6 +59,7 @@ With Foundry, `forge build` compiles the project as is. For a first automated se
 
 - Code and documentation: this repository.
 - Announcements: Telegram channel [t.me/Horolith](https://t.me/Horolith) (announcements only, nobody can post but the creator).
+- X (Twitter): [x.com/Horolith](https://x.com/Horolith) (announcements; the only official account).
 - Be careful with copies: any channel, account or token that is not linked from this README is not official. The creator will never ask for your seed phrase or private key.
 
 ## How to catch your first second
@@ -196,6 +197,7 @@ Avec Foundry, `forge build` compile le projet tel quel. Pour une première analy
 
 - Code et documentation : ce dépôt.
 - Annonces : canal Telegram [t.me/Horolith](https://t.me/Horolith) (annonces uniquement, seul le créateur y publie).
+- X (Twitter) : [x.com/Horolith](https://x.com/Horolith) (annonces ; seul compte officiel).
 - Méfie-toi des copies : tout canal, compte ou jeton qui n'est pas lié depuis ce README n'est pas officiel. Le créateur ne te demandera jamais ta phrase secrète ni ta clé privée.
 
 ## Comment attraper sa première seconde
