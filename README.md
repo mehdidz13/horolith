@@ -55,6 +55,12 @@ With Foundry, `forge build` compiles the project as is. For a first automated se
 - **Emission depends on activity**: a second only exists if someone catches it in its block.
 - **No promise of value.** The creator only provides symbolic liquidity (about one euro) on the official pair. Any further liquidity comes from participants who believe in the project. No price is guaranteed, supported or defended, and the creator sells nothing.
 
+## Official channels
+
+- Code and documentation: this repository.
+- Announcements: Telegram channel [t.me/Horolith](https://t.me/Horolith) (announcements only, nobody can post but the creator).
+- Be careful with copies: any channel, account or token that is not linked from this README is not official. The creator will never ask for your seed phrase or private key.
+
 ## How to catch your first second
 
 No website is needed: the contract is the interface. You need a wallet (MetaMask) on the **Base** network with a few cents of ETH.
@@ -185,6 +191,12 @@ Avec Foundry, `forge build` compile le projet tel quel. Pour une première analy
 - **Une seconde sur 60 est au créateur, pour toujours** : la dernière de chaque minute, soit environ 1,67 % de tout le temps créé, qu'elle soit attrapée ou non. C'est la seule part réservée ; il n'y a pas d'administrateur, et la règle est écrite dans le code. Le créateur est aussi un détenteur comme les autres dans les files.
 - **L'émission dépend de l'activité** : une seconde n'existe que si quelqu'un l'attrape dans son bloc.
 - **Aucune promesse de valeur.** Le créateur n'apporte qu'une liquidité symbolique (environ un euro) sur la paire officielle. Toute liquidité supplémentaire vient des participants qui croient au projet. Aucun prix n'est garanti, soutenu ou défendu, et le créateur ne vend rien.
+
+## Canaux officiels
+
+- Code et documentation : ce dépôt.
+- Annonces : canal Telegram [t.me/Horolith](https://t.me/Horolith) (annonces uniquement, seul le créateur y publie).
+- Méfie-toi des copies : tout canal, compte ou jeton qui n'est pas lié depuis ce README n'est pas officiel. Le créateur ne te demandera jamais ta phrase secrète ni ta clé privée.
 
 ## Comment attraper sa première seconde
 
