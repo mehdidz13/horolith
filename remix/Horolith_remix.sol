@@ -160,12 +160,15 @@ interface IUniswapV2Factory {
 ///         6. The Year flows from no faucet: it can only be forged, during the off-calendar days
 ///            only, and only ONE Year in the whole world per civil year (UTC). The forger of each
 ///            year is recorded forever.
-///         7. Calendar: 360 public days per year (12 months of 30 days), then 5 off-calendar days
-///            (6 in leap years). Their first day, hour, minute and second (90,061 seconds) are
-///            closed and go to the creator: one Day, one Hour, one Minute and one Second
-///            (paid in Seconds for a tier no pioneer has opened yet). The rest of the
-///            off-calendar days belongs entirely to the seconds faucet.
-///         8. One official market pair (hSEC/WETH) is recorded at creation. Nothing can stop other
+///         7. The founder's second: the last second of every minute (UTC, the one that closes
+///            the minute) belongs to the creator, forever. That is one second in 60. It never
+///            belongs to the seconds faucet and nobody has to catch it: it accrues on its own
+///            and `payCreator` mints it, as Seconds, to the creator (anyone can call it).
+///            Seconds 1 to 59 of each minute are for everyone.
+///         8. Calendar: 360 public days per year (12 months of 30 days), then 5 off-calendar days
+///            (6 in leap years), the only days when the Year can be forged. Apart from the
+///            founder's second, the off-calendar days belong entirely to the seconds faucet.
+///         9. One official market pair (hSEC/WETH) is recorded at creation. Nothing can stop other
 ///            markets from existing: this is the one the contract recognizes. The contract adds
 ///            no liquidity: liquidity belongs to whoever provides it.
 contract Horolith {
@@ -179,8 +182,9 @@ contract Horolith {
     uint8 public constant MONTH = 4;
     uint8 public constant YEAR = 5;
 
-    /// @notice The creator's closed time each year: 1 day + 1 hour + 1 minute + 1 second.
-    uint256 public constant CREATOR_SECONDS = 90_061;
+    /// @notice The founder's second: one second in every CREATOR_PERIOD belongs to the creator
+    ///         (the last second of each minute, UTC).
+    uint256 public constant CREATOR_PERIOD = 60;
 
     /// @dev In every 120-second window of a public day, 21 seconds are reserved for the open
     ///      upper faucets: [0,2) Minutes, [2,7) Hours, [7,11) Days, [11,21) Months.
@@ -189,7 +193,7 @@ contract Horolith {
 
     HorolithUnit[6] internal _units;
 
-    /// @notice Address that receives the creator's closed time. Fixed forever: if its keys are
+    /// @notice Address that receives the founder's seconds. Fixed forever: if its keys are
     ///         lost, the future payments are lost too.
     address public immutable creator;
     /// @notice Launch time: no second exists before it.
@@ -218,12 +222,13 @@ contract Horolith {
 
     /// @notice Forger of the Year of each civil year (zero if none was forged).
     mapping(uint256 => address) public yearForger;
-    /// @notice Civil years for which the creator has been paid.
-    mapping(uint256 => bool) public creatorPaid;
+    /// @notice Last second up to which the founder's seconds have been paid.
+    uint256 public creatorPaidUntil;
 
     event SecondsCaught(address indexed miner, uint256 amount, uint256 atSecond);
     /// @notice Seconds `fromSecond` to `toSecond` (inclusive) passed with nobody catching them:
-    ///         those belonging to the seconds faucet will never exist.
+    ///         those belonging to the seconds faucet will never exist. The founder's seconds
+    ///         inside the range are not lost: see `payCreator`.
     event SecondsLost(uint256 fromSecond, uint256 toSecond);
     event Condensed(address indexed who, uint8 indexed tier, uint256 count);
     event TierOpened(uint8 indexed tier, address indexed pioneer, uint256 at, uint256 faucetActiveFrom);
@@ -231,7 +236,7 @@ contract Horolith {
     event NewLeader(address indexed candidate, uint8 indexed tier, uint256 indexed periodId, uint256 holdingSince);
     event UnitCaught(address indexed miner, uint8 indexed tier, uint256 indexed periodId);
     event ReleaseLost(uint8 indexed tier, uint256 indexed periodId);
-    event CreatorPaid(uint256 indexed year);
+    event CreatorPaid(uint256 amount, uint256 upToSecond);
 
     error InvalidTier();
     error InvalidAmount();
@@ -242,8 +247,6 @@ contract Horolith {
     error NoReleaseNow();
     error NotAHolder();
     error NotMatureYet();
-    error TooEarly();
-    error AlreadyPaid();
     error NothingToPay();
     error ZeroAddress();
 
@@ -253,6 +256,7 @@ contract Horolith {
         creator = creator_;
         startTime = block.timestamp;
         lastProcessedSecond = block.timestamp - 1;
+        creatorPaidUntil = block.timestamp - 1;
 
         _units[SECOND] = new HorolithUnit("Horolith Second", "hSEC");
         _units[MINUTE] = new HorolithUnit("Horolith Minute", "hMIN");
@@ -455,29 +459,31 @@ contract Horolith {
     }
 
     // =======================================================================================
-    // 7. The creator's closed time
+    // 7. The founder's second
     // =======================================================================================
 
-    /// @notice Pays the creator one Day, one Hour, one Minute and one Second for civil year
-    ///         `year`, once its closed time (the first 90,061 off-calendar seconds) is over.
-    ///         A tier no pioneer has opened yet is paid in Seconds instead.
-    ///         Anyone can call it; the time always goes to the creator. Nothing is paid for a
-    ///         year whose closed time began before the launch.
-    function payCreator(uint256 year) external {
-        uint256 closedFrom = HorolithCalendar.holidayStart(year);
-        if (block.timestamp < closedFrom + CREATOR_SECONDS) revert TooEarly();
-        if (creatorPaid[year]) revert AlreadyPaid();
-        if (startTime > closedFrom) revert NothingToPay();
-        creatorPaid[year] = true;
-        timeSaved += CREATOR_SECONDS;
+    /// @notice Pays the creator the founder's seconds accrued since the last payment: one
+    ///         Second for every minute that has closed since the launch. Anyone can call it;
+    ///         the time always goes to the creator, and never more than what is due.
+    /// @return amount Number of Seconds paid.
+    function payCreator() external returns (uint256 amount) {
+        amount = _creatorSecondsIn(creatorPaidUntil, block.timestamp);
+        if (amount == 0) revert NothingToPay();
+        creatorPaidUntil = block.timestamp;
+        timeSaved += amount;
+        _units[SECOND].mint(creator, amount);
+        emit CreatorPaid(amount, block.timestamp);
+    }
 
-        uint256 inSeconds = 1;
-        for (uint8 tier = MINUTE; tier <= DAY; ++tier) {
-            if (_opened[tier]) _units[tier].mint(creator, 1);
-            else inSeconds += unitSize(tier);
-        }
-        _units[SECOND].mint(creator, inSeconds);
-        emit CreatorPaid(year);
+    /// @notice Founder's seconds accrued and not paid yet.
+    function creatorDue() external view returns (uint256) {
+        return _creatorSecondsIn(creatorPaidUntil, block.timestamp);
+    }
+
+    /// @dev Number of seconds `s` with `afterSecond < s <= upToSecond` that close a minute
+    ///      (s % 60 == 59, that is (s + 1) % 60 == 0).
+    function _creatorSecondsIn(uint256 afterSecond, uint256 upToSecond) internal pure returns (uint256) {
+        return (upToSecond + 1) / CREATOR_PERIOD - (afterSecond + 1) / CREATOR_PERIOD;
     }
 
     // =======================================================================================
@@ -546,7 +552,7 @@ contract Horolith {
     }
 
     /// @notice True if second `s` belongs to the seconds faucet
-    ///         (not to a tier faucet, nor to the creator's closed time).
+    ///         (not to a tier faucet, nor to the founder's second).
     function isSecondsFaucetSecond(uint256 s) external view returns (bool) {
         return _isSecondsFaucetSecond(s);
     }
@@ -556,11 +562,11 @@ contract Horolith {
     // =======================================================================================
 
     function _isSecondsFaucetSecond(uint256 s) internal view returns (bool) {
-        (uint256 y, uint256 d) = HorolithCalendar.yearAndDay(s);
-        if (d >= HorolithCalendar.PUBLIC_DAYS) {
-            // Off-calendar days: closed for the creator first, then all for the seconds faucet.
-            return s >= HorolithCalendar.holidayStart(y) + CREATOR_SECONDS;
-        }
+        // The second that closes each minute is the founder's. It sits at position 59 or 119 of
+        // a 120-second window, outside the slots reserved for the tier faucets (0 to 20).
+        if (s % CREATOR_PERIOD == CREATOR_PERIOD - 1) return false;
+        (, uint256 d) = HorolithCalendar.yearAndDay(s);
+        if (d >= HorolithCalendar.PUBLIC_DAYS) return true; // off-calendar days: all for the seconds faucet
         uint256 w = s % SLOT_WINDOW;
         if (w < 2) return !_isActive(MINUTE, s);
         if (w < 7) return !_isActive(HOUR, s);
