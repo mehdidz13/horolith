@@ -1,0 +1,470 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.26;
+
+import {HorolithUnit} from "./HorolithUnit.sol";
+import {HorolithCalendar as Cal} from "./HorolithCalendar.sol";
+
+interface IUniswapV2Factory {
+    function createPair(address tokenA, address tokenB) external returns (address pair);
+}
+
+/// @title Horolith - Proof of Time
+/// @notice Every second, a token is born. The first to catch it keeps it.
+///         If no one catches it, it is lost forever.
+///
+///         RULES (all immutable, no admin):
+///         1. Seconds faucet: one second per second. In each block, the first call to
+///            `catchSeconds` receives that block's seconds (at most 2 on Base). Older seconds
+///            that nobody caught will never be created (`SecondsLost`). Catching seconds is an
+///            open race: the first transaction executed wins. A losing attempt does not revert.
+///         2. Irreversible condensation: 60 Seconds = 1 Minute, 60 Minutes = 1 Hour,
+///            24 Hours = 1 Day, 30 Days = 1 Month, 12 Months = 1 Year (a Horolith).
+///         3. Pioneers: a tier opens the first time someone creates it from the tier right below.
+///            After that, anyone can condense into it from any lower unit and mix units.
+///            The pioneer is recorded forever.
+///         4. Tier faucets: each open tier (Minute to Month) lights its own faucet, reserved to
+///            its holders: 1 Minute per hour, 1 Hour per day, 1 Day per month, 1 Month per year.
+///            This time is taken from the seconds faucet: no time is ever created.
+///            Seconds are hunted, units are waited for: during the window of a release, mature
+///            holders `participate`, at any moment and in any order. When the window closes, the
+///            release goes to the candidate who has held the unit the longest. Winning restarts
+///            maturation: the winner goes back to the end of the line. A winner who no longer
+///            holds the unit when the release is paid loses it. No candidate: the release is lost.
+///         5. Maturation: to take part, an address must have held a unit of that tier for at
+///            least one period of that faucet. It starts when the address begins holding the unit
+///            and restarts after each win. Receiving more units does not restart it. It never
+///            restricts transfers.
+///         6. The Year flows from no faucet: it can only be forged, during the off-calendar days
+///            only, and only ONE Year in the whole world per civil year (UTC). The forger of each
+///            year is recorded forever.
+///         7. Calendar: 360 public days per year (12 months of 30 days), then 5 off-calendar days
+///            (6 in leap years). Their first day, hour, minute and second (90,061 seconds) are
+///            closed and go to the creator: one Day, one Hour, one Minute and one Second
+///            (paid in Seconds for a tier no pioneer has opened yet). The rest of the
+///            off-calendar days belongs entirely to the seconds faucet.
+///         8. One official market pair (hSEC/WETH) is recorded at creation. Nothing can stop other
+///            markets from existing: this is the one the contract recognizes. The contract adds
+///            no liquidity: liquidity belongs to whoever provides it.
+contract Horolith {
+    // ---------------------------------------------------------------------------------------
+    // Tiers
+    // ---------------------------------------------------------------------------------------
+    uint8 public constant SECOND = 0;
+    uint8 public constant MINUTE = 1;
+    uint8 public constant HOUR = 2;
+    uint8 public constant DAY = 3;
+    uint8 public constant MONTH = 4;
+    uint8 public constant YEAR = 5;
+
+    /// @notice The creator's closed time each year: 1 day + 1 hour + 1 minute + 1 second.
+    uint256 public constant CREATOR_SECONDS = 90_061;
+
+    /// @dev In every 120-second window of a public day, 21 seconds are reserved for the open
+    ///      upper faucets: [0,2) Minutes, [2,7) Hours, [7,11) Days, [11,21) Months.
+    ///      That is exactly 60 s/hour, 3,600 s/day, 86,400 s/month and 2,592,000 s/year.
+    uint256 internal constant SLOT_WINDOW = 120;
+
+    HorolithUnit[6] internal _units;
+
+    /// @notice Address that receives the creator's closed time. Fixed forever: if its keys are
+    ///         lost, the future payments are lost too.
+    address public immutable creator;
+    /// @notice Launch time: no second exists before it.
+    uint256 public immutable startTime;
+    /// @notice The official market pair (hSEC/WETH), empty at launch. Zero if none was created.
+    address public immutable officialPair;
+
+    /// @notice Last second processed by the seconds faucet.
+    uint256 public lastProcessedSecond;
+    /// @notice Total time saved from loss, in seconds: everything ever minted by the faucets and
+    ///         paid to the creator. Condensation does not change it. Invariant:
+    ///         timeSaved == sum over tiers of totalSupply(tier) * unitSize(tier).
+    uint256 public timeSaved;
+
+    bool[6] internal _opened;
+    uint256[6] internal _activationStart;
+    address[6] internal _pioneer;
+    uint256[6] internal _pioneerTime;
+
+    /// @notice Current leader of a release: the oldest candidate so far, per tier and period.
+    mapping(uint8 => mapping(uint256 => address)) public leaderOf;
+    /// @notice Maturation start of that leader when they took part.
+    mapping(uint8 => mapping(uint256 => uint256)) public leaderSince;
+    /// @dev Per tier: periodId + 1 of the release waiting to be paid (0 = none).
+    uint256[5] internal _pending;
+
+    /// @notice Forger of the Year of each civil year (zero if none was forged).
+    mapping(uint256 => address) public yearForger;
+    /// @notice Civil years for which the creator has been paid.
+    mapping(uint256 => bool) public creatorPaid;
+
+    event SecondsCaught(address indexed miner, uint256 amount, uint256 atSecond);
+    /// @notice Seconds `fromSecond` to `toSecond` (inclusive) passed with nobody catching them:
+    ///         those belonging to the seconds faucet will never exist.
+    event SecondsLost(uint256 fromSecond, uint256 toSecond);
+    event Condensed(address indexed who, uint8 indexed tier, uint256 count);
+    event TierOpened(uint8 indexed tier, address indexed pioneer, uint256 at, uint256 faucetActiveFrom);
+    event YearForged(uint256 indexed civilYear, address indexed forger);
+    event NewLeader(address indexed candidate, uint8 indexed tier, uint256 indexed periodId, uint256 holdingSince);
+    event UnitCaught(address indexed miner, uint8 indexed tier, uint256 indexed periodId);
+    event ReleaseLost(uint8 indexed tier, uint256 indexed periodId);
+    event CreatorPaid(uint256 indexed year);
+
+    error InvalidTier();
+    error InvalidAmount();
+    error WrongIngredients();
+    error OneYearPerCivilYear();
+    error ForgeClosed();
+    error FaucetNotActive();
+    error NoReleaseNow();
+    error NotAHolder();
+    error NotMatureYet();
+    error TooEarly();
+    error AlreadyPaid();
+    error NothingToPay();
+    error ZeroAddress();
+
+    constructor(address creator_, address uniswapV2Factory, address weth) {
+        if (creator_ == address(0)) revert ZeroAddress();
+        if (uniswapV2Factory != address(0) && weth == address(0)) revert ZeroAddress();
+        creator = creator_;
+        startTime = block.timestamp;
+        lastProcessedSecond = block.timestamp - 1;
+
+        _units[SECOND] = new HorolithUnit("Horolith Second", "hSEC");
+        _units[MINUTE] = new HorolithUnit("Horolith Minute", "hMIN");
+        _units[HOUR] = new HorolithUnit("Horolith Hour", "hHOUR");
+        _units[DAY] = new HorolithUnit("Horolith Day", "hDAY");
+        _units[MONTH] = new HorolithUnit("Horolith Month", "hMONTH");
+        _units[YEAR] = new HorolithUnit("Horolith", "HORO");
+
+        _opened[SECOND] = true;
+
+        if (uniswapV2Factory != address(0)) {
+            officialPair = IUniswapV2Factory(uniswapV2Factory).createPair(address(_units[SECOND]), weth);
+        } else {
+            officialPair = address(0);
+        }
+    }
+
+    // =======================================================================================
+    // 1. Seconds faucet
+    // =======================================================================================
+
+    /// @notice Catches the seconds of the current block. A lost attempt only costs the gas:
+    ///         it does not revert, it simply returns 0.
+    /// @return caught Number of seconds caught.
+    function catchSeconds() external returns (uint256 caught) {
+        uint256 t = block.timestamp;
+        if (t <= lastProcessedSecond) return 0; // already caught in this block
+
+        uint256 next = lastProcessedSecond + 1; // never before startTime
+        uint256 from = t - 1; // this block's seconds: t-1 and t
+        if (from < next) from = next;
+        else if (from > next) emit SecondsLost(next, from - 1);
+
+        for (uint256 s = from; s <= t; ++s) {
+            if (_isSecondsFaucetSecond(s)) ++caught;
+        }
+        lastProcessedSecond = t;
+
+        if (caught > 0) {
+            timeSaved += caught;
+            _units[SECOND].mint(msg.sender, caught);
+            emit SecondsCaught(msg.sender, caught, t);
+        }
+    }
+
+    // =======================================================================================
+    // 2-3. Condensation and pioneers
+    // =======================================================================================
+
+    /// @notice Condenses lower units into `count` units of tier `tier`. Irreversible.
+    /// @param tier Target tier (1 = Minute ... 5 = Year).
+    /// @param count Number of units to create.
+    /// @param ingredients Amount of each lower tier to burn (index 0 = Seconds ... 4 = Months).
+    ///        While the tier is not open, only the tier right below is accepted, in the exact
+    ///        ratio (e.g. 60 Minutes per Hour). Once open, any mix whose total equals exactly
+    ///        `count` units is accepted.
+    function condense(uint8 tier, uint256 count, uint256[5] calldata ingredients) external {
+        if (tier == SECOND || tier > YEAR) revert InvalidTier();
+        if (count == 0) revert InvalidAmount();
+
+        bool opening = !_opened[tier];
+        uint256 total;
+        for (uint8 i = 0; i < 5; ++i) {
+            uint256 amount = ingredients[i];
+            if (amount == 0) continue;
+            if (i >= tier) revert WrongIngredients();
+            if (opening && i != tier - 1) revert WrongIngredients(); // the pioneer's strict path
+            total += amount * unitSize(i);
+        }
+        if (total != count * unitSize(tier)) revert WrongIngredients();
+
+        if (tier == YEAR) {
+            if (count != 1) revert OneYearPerCivilYear();
+            if (Cal.isPublic(block.timestamp)) revert ForgeClosed(); // off-calendar days only
+            uint256 civilYear = Cal.yearOf(block.timestamp);
+            if (yearForger[civilYear] != address(0)) revert OneYearPerCivilYear();
+            yearForger[civilYear] = msg.sender;
+            emit YearForged(civilYear, msg.sender);
+        }
+
+        for (uint8 i = 0; i < tier; ++i) {
+            if (ingredients[i] > 0) _units[i].burn(msg.sender, ingredients[i]);
+        }
+        _units[tier].mint(msg.sender, count);
+        emit Condensed(msg.sender, tier, count);
+
+        if (opening) _openTier(tier);
+    }
+
+    function _openTier(uint8 tier) internal {
+        _opened[tier] = true;
+        _pioneer[tier] = msg.sender;
+        _pioneerTime[tier] = block.timestamp;
+        if (tier != YEAR) _activationStart[tier] = _nextPeriodStart(tier, block.timestamp);
+        emit TierOpened(tier, msg.sender, block.timestamp, _activationStart[tier]);
+    }
+
+    // =======================================================================================
+    // 4-5. Tier faucets: the line of seniority
+    // =======================================================================================
+
+    /// @notice Takes part in the release currently open at tier `tier`'s faucet
+    ///         (1 Minute per hour, 1 Hour per day, 1 Day per month, 1 Month per year).
+    ///         The caller becomes the leader if they have held the unit longer than the current
+    ///         leader. Order and speed do not matter: only seniority does.
+    ///         Also pays the previous release if its window is over.
+    /// @return leading True if the caller is now the leader of this release.
+    function participate(uint8 tier) external returns (bool leading) {
+        if (tier == SECOND || tier >= YEAR) revert InvalidTier();
+        if (!_opened[tier]) revert FaucetNotActive();
+
+        (bool exists, uint256 periodId, uint256 periodStart) = currentRelease(tier);
+        if (!exists) revert NoReleaseNow();
+        if (_activationStart[tier] > periodStart) revert FaucetNotActive();
+
+        HorolithUnit u = _units[tier];
+        if (u.balanceOf(msg.sender) == 0) revert NotAHolder();
+        uint256 since = u.maturingSince(msg.sender);
+        if (block.timestamp - since < maturation(tier)) revert NotMatureYet();
+
+        _settle(tier);
+        if (u.maturingSince(msg.sender) != since) return false; // just won the previous release
+
+        address leader = leaderOf[tier][periodId];
+        if (leader != address(0) && since >= leaderSince[tier][periodId]) return false;
+
+        leaderOf[tier][periodId] = msg.sender;
+        leaderSince[tier][periodId] = since;
+        _pending[tier] = periodId + 1;
+        emit NewLeader(msg.sender, tier, periodId, since);
+        return true;
+    }
+
+    /// @notice Pays the last release of tier `tier` to its leader once its window is over.
+    ///         Anyone can call it; `participate` also does it automatically.
+    /// @return paid True if a unit was paid.
+    function settle(uint8 tier) external returns (bool paid) {
+        if (tier == SECOND || tier >= YEAR) revert InvalidTier();
+        return _settle(tier);
+    }
+
+    function _settle(uint8 tier) internal returns (bool paid) {
+        uint256 pending = _pending[tier];
+        if (pending == 0) return false;
+        uint256 periodId = pending - 1;
+        (bool exists, uint256 current,) = currentRelease(tier);
+        if (exists && current == periodId) return false; // window still open
+
+        _pending[tier] = 0;
+        address winner = leaderOf[tier][periodId];
+        HorolithUnit u = _units[tier];
+        // The winner must still hold the unit, with the same seniority as when taking part.
+        if (u.balanceOf(winner) == 0 || u.maturingSince(winner) != leaderSince[tier][periodId]) {
+            emit ReleaseLost(tier, periodId);
+            return false;
+        }
+        timeSaved += unitSize(tier);
+        u.mint(winner, 1);
+        u.restartMaturation(winner); // back to the end of the line
+        emit UnitCaught(winner, tier, periodId);
+        return true;
+    }
+
+    /// @notice The release currently open for candidates at tier `tier`'s faucet.
+    ///         Each release is open during the period that follows the one that produced it.
+    /// @return exists True if a release is inside its window.
+    /// @return periodId Identifier of the release's period.
+    /// @return periodStart Start of the period that produced the release.
+    function currentRelease(uint8 tier) public view returns (bool exists, uint256 periodId, uint256 periodStart) {
+        uint256 t = block.timestamp;
+        if (tier == MINUTE) {
+            if (t < 3600) return (false, 0, 0);
+            periodId = (t - 3600) / 3600; // the hour that just ended
+            periodStart = periodId * 3600;
+            exists = Cal.isPublic(periodStart);
+        } else if (tier == HOUR) {
+            if (t < 1 days) return (false, 0, 0);
+            periodId = (t - 1 days) / 1 days; // the day that just ended
+            periodStart = periodId * 1 days;
+            exists = Cal.isPublic(periodStart);
+        } else if (tier == DAY) {
+            uint256 ref = t - 30 days; // the protocol month that just ended
+            if (!Cal.isPublic(ref)) return (false, 0, 0);
+            (uint256 y, uint256 d) = Cal.yearAndDay(ref);
+            uint256 m = d / Cal.MONTH_DAYS;
+            periodId = y * 12 + m;
+            periodStart = Cal.monthStart(y, m);
+            exists = true;
+        } else if (tier == MONTH) {
+            uint256 y = Cal.yearOf(t);
+            // Last year's release stays open until this year's off-calendar days begin
+            // (365 or 366 days, depending on last year's length).
+            if (t < Cal.holidayStart(y)) y -= 1;
+            periodId = y;
+            periodStart = Cal.jan1(y);
+            exists = true;
+        } else {
+            revert InvalidTier();
+        }
+    }
+
+    // =======================================================================================
+    // 7. The creator's closed time
+    // =======================================================================================
+
+    /// @notice Pays the creator one Day, one Hour, one Minute and one Second for civil year
+    ///         `year`, once its closed time (the first 90,061 off-calendar seconds) is over.
+    ///         A tier no pioneer has opened yet is paid in Seconds instead.
+    ///         Anyone can call it; the time always goes to the creator. Nothing is paid for a
+    ///         year whose closed time began before the launch.
+    function payCreator(uint256 year) external {
+        uint256 closedFrom = Cal.holidayStart(year);
+        if (block.timestamp < closedFrom + CREATOR_SECONDS) revert TooEarly();
+        if (creatorPaid[year]) revert AlreadyPaid();
+        if (startTime > closedFrom) revert NothingToPay();
+        creatorPaid[year] = true;
+        timeSaved += CREATOR_SECONDS;
+
+        uint256 inSeconds = 1;
+        for (uint8 tier = MINUTE; tier <= DAY; ++tier) {
+            if (_opened[tier]) _units[tier].mint(creator, 1);
+            else inSeconds += unitSize(tier);
+        }
+        _units[SECOND].mint(creator, inSeconds);
+        emit CreatorPaid(year);
+    }
+
+    // =======================================================================================
+    // Views
+    // =======================================================================================
+
+    /// @notice Token address of a tier (0 = hSEC ... 5 = HORO).
+    function unit(uint8 tier) external view returns (address) {
+        if (tier > YEAR) revert InvalidTier();
+        return address(_units[tier]);
+    }
+
+    /// @notice Tier state: open or not, pioneer, opening time, start of its faucet.
+    function tierInfo(uint8 tier)
+        external
+        view
+        returns (bool opened, address pioneer, uint256 openedAt, uint256 faucetActiveFrom)
+    {
+        if (tier > YEAR) revert InvalidTier();
+        return (_opened[tier], _pioneer[tier], _pioneerTime[tier], _activationStart[tier]);
+    }
+
+    /// @notice The release of tier `tier` waiting to be paid, and its leader.
+    function pendingRelease(uint8 tier)
+        external
+        view
+        returns (bool exists, uint256 periodId, address leader, uint256 holdingSince)
+    {
+        if (tier == SECOND || tier >= YEAR) revert InvalidTier();
+        uint256 pending = _pending[tier];
+        if (pending == 0) return (false, 0, address(0), 0);
+        periodId = pending - 1;
+        return (true, periodId, leaderOf[tier][periodId], leaderSince[tier][periodId]);
+    }
+
+    /// @notice Time elapsed since launch, in seconds.
+    function timeElapsed() external view returns (uint256) {
+        return block.timestamp - startTime;
+    }
+
+    /// @notice True if `who` can currently take part at tier `tier`'s faucet.
+    function isMature(uint8 tier, address who) external view returns (bool) {
+        if (tier == SECOND || tier >= YEAR) return false;
+        HorolithUnit u = _units[tier];
+        return u.balanceOf(who) > 0 && block.timestamp - u.maturingSince(who) >= maturation(tier);
+    }
+
+    /// @notice Number of seconds contained in one unit of tier `tier`.
+    function unitSize(uint8 tier) public pure returns (uint256) {
+        if (tier == SECOND) return 1;
+        if (tier == MINUTE) return 60;
+        if (tier == HOUR) return 3600;
+        if (tier == DAY) return 86_400;
+        if (tier == MONTH) return 2_592_000;
+        if (tier == YEAR) return 31_104_000;
+        revert InvalidTier();
+    }
+
+    /// @notice Maturation required to take part at tier `tier`'s faucet: one faucet period.
+    function maturation(uint8 tier) public pure returns (uint256) {
+        if (tier == MINUTE) return 1 hours;
+        if (tier == HOUR) return 1 days;
+        if (tier == DAY) return 30 days;
+        if (tier == MONTH) return 365 days;
+        revert InvalidTier();
+    }
+
+    /// @notice True if second `s` belongs to the seconds faucet
+    ///         (not to a tier faucet, nor to the creator's closed time).
+    function isSecondsFaucetSecond(uint256 s) external view returns (bool) {
+        return _isSecondsFaucetSecond(s);
+    }
+
+    // =======================================================================================
+    // Internal
+    // =======================================================================================
+
+    function _isSecondsFaucetSecond(uint256 s) internal view returns (bool) {
+        (uint256 y, uint256 d) = Cal.yearAndDay(s);
+        if (d >= Cal.PUBLIC_DAYS) {
+            // Off-calendar days: closed for the creator first, then all for the seconds faucet.
+            return s >= Cal.holidayStart(y) + CREATOR_SECONDS;
+        }
+        uint256 w = s % SLOT_WINDOW;
+        if (w < 2) return !_isActive(MINUTE, s);
+        if (w < 7) return !_isActive(HOUR, s);
+        if (w < 11) return !_isActive(DAY, s);
+        if (w < 21) return !_isActive(MONTH, s);
+        return true;
+    }
+
+    function _isActive(uint8 tier, uint256 s) internal view returns (bool) {
+        uint256 from = _activationStart[tier];
+        return from != 0 && s >= from;
+    }
+
+    /// @dev A tier faucet only starts at the beginning of the period after the opening,
+    ///      so that each release matches one full period of reserved time.
+    function _nextPeriodStart(uint8 tier, uint256 t) internal pure returns (uint256) {
+        if (tier == MINUTE) return (t / 1 hours + 1) * 1 hours;
+        if (tier == HOUR) return (t / 1 days + 1) * 1 days;
+        if (tier == DAY) {
+            (uint256 y, uint256 d) = Cal.yearAndDay(t);
+            if (d < Cal.PUBLIC_DAYS) {
+                uint256 m = d / Cal.MONTH_DAYS;
+                if (m < 11) return Cal.monthStart(y, m + 1);
+            }
+            return Cal.jan1(y + 1);
+        }
+        if (tier == MONTH) return Cal.jan1(Cal.yearOf(t) + 1);
+        revert InvalidTier();
+    }
+}
