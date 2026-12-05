@@ -14,6 +14,7 @@ Contract for the **Base** network, Solidity 0.8.26. No admin, no pause, no hidde
 | `src/HorolithUnit.sol` | The six tokens (hSEC, hMIN, hHOUR, hDAY, hMONTH, HORO): ERC-20 with no decimals, maturation, transfers to the core refused |
 | `src/HorolithCalendar.sol` | The protocol calendar: 360 public days (12 months of 30 days) plus off-calendar days, in UTC |
 | `test/test_horolith.py` | 27 tests on a local EVM |
+| `scripts/catch.mjs` | Example script to catch seconds automatically (dedicated wallet only) |
 | `remix/Horolith_remix.sol` | Single-file version for deploying with Remix (same code as `src/`) |
 | `test/helpers/TestHelpers.sol` | **Test-only** contracts, never deployed |
 | `lib/openzeppelin-contracts/` | The 5 OpenZeppelin 5.1.0 files used (MIT license) |
@@ -53,6 +54,21 @@ With Foundry, `forge build` compiles the project as is. For a first automated se
 - **One second in 60 belongs to the creator, forever**: the last of each minute, about 1.67% of all the time created, whether or not anyone catches it. It is the only reserved share; there is no admin, and the rule is written in the code. The creator is also a holder like any other in the lines.
 - **Emission depends on activity**: a second only exists if someone catches it in its block.
 - **No promise of value.** The creator only provides symbolic liquidity (about one euro) on the official pair. Any further liquidity comes from participants who believe in the project. No price is guaranteed, supported or defended, and the creator sells nothing.
+
+## How to catch your first second
+
+No website is needed: the contract is the interface. You need a wallet (MetaMask) on the **Base** network with a few cents of ETH.
+
+1. Open [Remix](https://remix.ethereum.org), connect MetaMask on Base, and load the contract at `0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc` (use the single file `remix/Horolith_remix.sol` and "At Address").
+2. Call `catchSeconds()` and confirm in your wallet. If you were first in the block, you receive that block's seconds (at most 2); otherwise the call returns 0.
+3. Add the hSEC token to your wallet to see your balance: `0xbAdeF1454AC82889610d629993FAD20DDddd315a` (0 decimals).
+4. To play the race automatically, see [`scripts/catch.mjs`](scripts/catch.mjs). Use a dedicated wallet with a few cents of ETH, never your main one.
+
+**Links.** [Contract on Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [hSEC token](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Official Uniswap v2 pair](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886)
+
+**MetaMask may show a "high risk address" warning on hSEC.** The token is brand new, unknown to security services, and its code is not listed on its own. Check that the address is exactly `0xbAdeF1454AC82889610d629993FAD20DDddd315a`: the official addresses are the ones in this README only.
+
+**Read this first.** This is a game token with no promise of value. The creator provides only symbolic liquidity (about 3 cents) and sells nothing. Most new tokens go to zero. Only risk what you can accept to lose. This is not financial advice.
 
 ## Deploying
 
@@ -129,6 +145,7 @@ Contrat pour le réseau **Base**, en Solidity 0.8.26. Aucun administrateur, aucu
 | `src/HorolithUnit.sol` | Les six jetons (hSEC, hMIN, hHOUR, hDAY, hMONTH, HORO) : ERC-20 sans décimales, maturation, refus des envois au contrat |
 | `src/HorolithCalendar.sol` | Le calendrier du protocole : 360 jours publics (12 mois de 30 jours) et les jours hors calendrier, en heure UTC |
 | `test/test_horolith.py` | 27 tests sur une EVM locale |
+| `scripts/catch.mjs` | Script d'exemple pour attraper des secondes automatiquement (portefeuille dédié uniquement) |
 | `remix/Horolith_remix.sol` | Version en un seul fichier, pour déployer avec Remix (même code que `src/`) |
 | `test/helpers/TestHelpers.sol` | Contrats **réservés aux tests**, jamais déployés |
 | `lib/openzeppelin-contracts/` | Les 5 fichiers d'OpenZeppelin 5.1.0 utilisés (licence MIT) |
@@ -168,6 +185,21 @@ Avec Foundry, `forge build` compile le projet tel quel. Pour une première analy
 - **Une seconde sur 60 est au créateur, pour toujours** : la dernière de chaque minute, soit environ 1,67 % de tout le temps créé, qu'elle soit attrapée ou non. C'est la seule part réservée ; il n'y a pas d'administrateur, et la règle est écrite dans le code. Le créateur est aussi un détenteur comme les autres dans les files.
 - **L'émission dépend de l'activité** : une seconde n'existe que si quelqu'un l'attrape dans son bloc.
 - **Aucune promesse de valeur.** Le créateur n'apporte qu'une liquidité symbolique (environ un euro) sur la paire officielle. Toute liquidité supplémentaire vient des participants qui croient au projet. Aucun prix n'est garanti, soutenu ou défendu, et le créateur ne vend rien.
+
+## Comment attraper sa première seconde
+
+Aucun site n'est nécessaire : le contrat est l'interface. Il faut un portefeuille (MetaMask) sur le réseau **Base** avec quelques centimes d'ETH.
+
+1. Ouvre [Remix](https://remix.ethereum.org), connecte MetaMask sur Base et charge le contrat à l'adresse `0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc` (fichier unique `remix/Horolith_remix.sol`, option « At Address »).
+2. Appelle `catchSeconds()` et confirme dans ton portefeuille. Si tu es le premier du bloc, tu reçois les secondes de ce bloc (2 au plus) ; sinon l'appel renvoie 0.
+3. Ajoute le jeton hSEC dans ton portefeuille pour voir ton solde : `0xbAdeF1454AC82889610d629993FAD20DDddd315a` (0 décimale).
+4. Pour jouer la course automatiquement, voir [`scripts/catch.mjs`](scripts/catch.mjs). Utilise un portefeuille dédié avec quelques centimes d'ETH, jamais ton portefeuille principal.
+
+**Liens.** [Contrat sur Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [Jeton hSEC](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Paire officielle Uniswap v2](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886)
+
+**MetaMask peut afficher une alerte « adresse à risque » sur hSEC.** Le jeton est tout neuf, inconnu des services de sécurité, et son code n'est pas listé à part. Vérifie que l'adresse est exactement `0xbAdeF1454AC82889610d629993FAD20DDddd315a` : les adresses officielles sont celles de ce README, et seulement elles.
+
+**À lire avant tout.** C'est un jeton de joueur, sans aucune promesse de valeur. Le créateur n'apporte qu'une liquidité symbolique (environ 3 centimes) et ne vend rien. La plupart des nouveaux jetons tombent à zéro. Ne risque que ce que tu acceptes de perdre. Ceci n'est pas un conseil financier.
 
 ## Déployer
 
