@@ -33,3 +33,12 @@ La dernière seconde de chaque minute (secondes UTC multiples de 60 moins 1) rev
 ## Aucune promesse de valeur
 
 Le créateur n'apporte qu'une liquidité symbolique d'environ un euro. Aucun prix n'est garanti ni soutenu. Le contrat est immuable : personne ne peut le modifier.
+
+## Liquidité symbolique (5 décembre 2026)
+
+- Paire Uniswap v2 hSEC/WETH `0xaEc11BC552e4786b97973027c150e04BCDC66886` : liquidité initiale de **26 hSEC + 0,000025 ETH** (environ 3 centimes), ajoutée via l'interface Uniswap.
+- Prix de départ : environ 1 040 000 hSEC pour 1 ETH, soit un peu plus de 0,001 $ le hSEC, proche du coût de fabrication d'une seconde (les frais de Base). Un prix de départ nettement plus haut aurait permis à des robots de créer des secondes et de vider la paire.
+- Jetons LP (25 494 097) gardés dans le portefeuille du créateur ; 1 000 unités sont bloquées pour toujours par Uniswap v2.
+- L'autorisation de hSEC donnée au routeur Uniswap (`0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24`) a été remise à 0 après l'ajout.
+- Prévu : ajouter un peu de liquidité chaque jour, au prix de la paire du moment. Aucun prix n'est garanti ni défendu.
+- MetaMask peut afficher une alerte « adresse à risque » sur le jeton (jeton neuf, code non reconnu comme open source par les services d'analyse). Le jeton est celui du contrat ci-dessus.

@@ -98,6 +98,10 @@ Deployed on 5 December 2026 to Base (chain ID 8453), using Remix and MetaMask:
 
 The addresses above are the only official ones. Any other address using the same name is not linked to this project.
 
+### Symbolic liquidity (5 December 2026)
+
+The official pair holds **26 hSEC + 0.000025 ETH** (about 3 cents), added by the creator through the Uniswap interface, with a starting price close to the cost of catching a second. The LP tokens stay with the creator. No price is guaranteed, supported or defended; anyone who believes in the project can add liquidity. Details: `Deploiement-Base.md`.
+
 ## Rehearsal (Base Sepolia, previous rule)
 
 A rehearsal ran on the Base Sepolia testnet (chain ID 84532), contract `0x5f05a795B85F89597342D784D9b93Dd410F9b242`. It carried the previous creator rule, since replaced; it has no value. Details: `Deploiement-Sepolia.md`.
@@ -105,7 +109,7 @@ A rehearsal ran on the Base Sepolia testnet (chain ID 84532), contract `0x5f05a7
 ## Still to do
 
 - [ ] Run `slither .`
-- [ ] Optionally add the symbolic liquidity (about one euro) to the official pair.
+- [x] Symbolic liquidity added (about 3 cents for now); add a little each day.
 
 *A second gone never returns. Here, it leaves a trace.*
 
@@ -205,6 +209,10 @@ Déployé le 5 décembre 2026 sur Base (ID 8453), avec Remix et MetaMask :
 
 Les adresses ci-dessus sont les seules officielles. Toute autre adresse portant le même nom n'est pas liée à ce projet.
 
+### Liquidité symbolique (5 décembre 2026)
+
+La paire officielle contient **26 hSEC + 0,000025 ETH** (environ 3 centimes), ajoutés par le créateur via l'interface Uniswap, avec un prix de départ proche du coût d'attraper une seconde. Les jetons LP restent chez le créateur. Aucun prix n'est garanti, soutenu ni défendu ; chacun qui croit au projet peut ajouter de la liquidité. Détails : `Deploiement-Base.md`.
+
 ## Répétition (Base Sepolia, ancienne règle)
 
 Une répétition a eu lieu sur le réseau de test Base Sepolia (ID 84532), contrat `0x5f05a795B85F89597342D784D9b93Dd410F9b242`. Elle portait l'ancienne règle du créateur, depuis remplacée ; elle n'a aucune valeur. Détails : `Deploiement-Sepolia.md`.
@@ -212,6 +220,6 @@ Une répétition a eu lieu sur le réseau de test Base Sepolia (ID 84532), contr
 ## Ce qui reste à faire
 
 - [ ] Lancer `slither .`
-- [ ] Créer, si on le souhaite, la liquidité symbolique (environ un euro) sur la paire officielle.
+- [x] Liquidité symbolique ajoutée (environ 3 centimes pour l'instant) ; en ajouter un peu chaque jour.
 
 *Une seconde passée ne revient jamais. Ici, elle laisse une trace.*
