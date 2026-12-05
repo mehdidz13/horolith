@@ -27,7 +27,6 @@ import eth._utils.headers as _eth_headers
 
 _eth_headers.eth_now = lambda: DEC1_2026 - 1000
 HOLIDAY_2026 = JAN1_2026 + 360 * D  # 27 decembre 2026 : debut des jours hors calendrier
-CLOSED = 90061  # 1 jour + 1 heure + 1 minute + 1 seconde, fermes pour le createur
 
 
 def artifact(name):
@@ -118,18 +117,20 @@ def test(fn):
 def calendrier_et_jours_feries():
     e = Env()
     h = e.h
-    # Un jour public et un jour ferie
-    assert h.functions.isSecondsFaucetSecond(DEC1_2026 + 100 * 120 + 50).call() is True
-    assert h.functions.isSecondsFaucetSecond(HOLIDAY_2026 + 5).call() is False
-    assert h.functions.isSecondsFaucetSecond(HOLIDAY_2026 - 60).call() is True
-    assert h.functions.isSecondsFaucetSecond(JAN1_2027).call() is True
-    # 2028 bissextile : les jours hors calendrier commencent toujours au 361e jour
-    assert h.functions.isSecondsFaucetSecond(JAN1_2028 + 360 * D).call() is False
-    assert h.functions.isSecondsFaucetSecond(JAN1_2028 + 360 * D - 1).call() is True
-    # Le temps ferme dure exactement 1 jour 1 heure 1 minute 1 seconde, puis tout est ouvert
-    assert h.functions.isSecondsFaucetSecond(HOLIDAY_2026 + CLOSED - 1).call() is False
-    assert h.functions.isSecondsFaucetSecond(HOLIDAY_2026 + CLOSED).call() is True
-    assert h.functions.isSecondsFaucetSecond(JAN1_2027 - 1).call() is True
+    f = lambda t: h.functions.isSecondsFaucetSecond(t).call()
+    # Un jour public : toutes les secondes libres vont au robinet, sauf celle qui clot la minute
+    assert f(DEC1_2026 + 100 * 120 + 50) is True
+    assert f(DEC1_2026 + 59) is False and f(DEC1_2026 + 60) is True
+    # Les jours hors calendrier ne sont plus fermes : tout va au robinet, sauf la seconde du fondateur
+    assert f(HOLIDAY_2026 + 5) is True
+    assert f(HOLIDAY_2026 - 60) is True
+    assert f(JAN1_2027) is True
+    assert f(HOLIDAY_2026 + 59) is False and f(HOLIDAY_2026 + 119) is False
+    assert f(HOLIDAY_2026 + 58) is True and f(HOLIDAY_2026 + 120) is True
+    # 2028 bissextile : les jours hors calendrier commencent toujours au 361e jour, et rien n'y est ferme
+    assert f(JAN1_2028 + 360 * D) is True
+    assert f(JAN1_2028 + 360 * D - 2) is True
+    assert f(JAN1_2028 + 360 * D - 1) is False  # c'est la seconde 59 d'une minute
 
 
 @test
@@ -182,46 +183,91 @@ def robinet_premier_par_bloc_et_temps_perdu():
 
 
 @test
-def robinet_ferme_pour_le_createur_puis_tout_ouvert():
+def jours_feries_ouverts_au_robinet_sauf_la_seconde_du_fondateur():
     e = Env(harness=True)
     p = e.a[1]
     open_minute(e, p)
+    # Bloc t : secondes t-1 et t. Ici t-1 = 3599 clot une minute : il reste 1 seconde au robinet
     e.tx(e.h.functions.catchSeconds(), e.a[1], at=HOLIDAY_2026 + 3600)
-    assert e.bal(SEC, e.a[1]) == 0, "temps ferme"
-    # Apres le temps ferme, toutes les secondes vont au robinet, meme les creneaux des paliers
-    s0 = HOLIDAY_2026 + CLOSED + 120 - (HOLIDAY_2026 + CLOSED) % 120
+    assert e.bal(SEC, e.a[1]) == 1, "la seconde 59 est celle du fondateur"
+    # Un bloc ordinaire : 2 secondes, meme dans un creneau de palier (les paliers dorment les jours feries)
+    e.tx(e.h.functions.catchSeconds(), e.a[2], at=HOLIDAY_2026 + 3611)
+    assert e.bal(SEC, e.a[2]) == 2
+    s0 = HOLIDAY_2026 + 3720
     assert s0 % 120 == 0
     assert e.h.functions.isSecondsFaucetSecond(s0).call() is True
     assert e.h.functions.isSecondsFaucetSecond(s0 + 1).call() is True
-    e.tx(e.h.functions.catchSeconds(), e.a[2], at=s0 + 1)
-    assert e.bal(SEC, e.a[2]) == 2
+    assert e.h.functions.isSecondsFaucetSecond(s0 + 59).call() is False
 
 
 @test
-def createur_recoit_un_jour_une_heure_une_minute_une_seconde():
-    e = Env(harness=True)
+def la_seconde_du_fondateur_s_accumule_toute_seule():
+    e = Env(harness=True)  # lancement le 1er decembre 2026 a 00:00:10
     p, c = e.a[1], e.creator
-    # 2026 : aucun palier ouvert, tout est verse en secondes
-    assert e.reverts(e.h.functions.payCreator(2026), p, at=HOLIDAY_2026 + CLOSED - 1)
-    e.tx(e.h.functions.payCreator(2026), p, at=HOLIDAY_2026 + CLOSED)
-    assert [e.bal(i, c) for i in range(6)] == [CLOSED, 0, 0, 0, 0, 0]
-    assert e.reverts(e.h.functions.payCreator(2026), p), "une seule fois"
-    # En 2027, Minute, Heure et Jour sont ouverts : quatre pieces
-    e.tx(e.h.functions.testMint(SEC, p, 60), e.a[0], at=JAN1_2027 + 10)
-    e.tx(e.h.functions.condense(MIN, 1, [60, 0, 0, 0, 0]), p)
-    e.tx(e.h.functions.testMint(MIN, p, 60), e.a[0])
-    e.tx(e.h.functions.condense(HOUR, 1, [0, 60, 0, 0, 0]), p)
-    e.tx(e.h.functions.testMint(HOUR, p, 24), e.a[0])
-    e.tx(e.h.functions.condense(DAY, 1, [0, 0, 24, 0, 0]), p)
-    e.tx(e.h.functions.payCreator(2027), p, at=JAN1_2027 + 360 * D + CLOSED)
-    assert [e.bal(i, c) for i in range(6)] == [CLOSED + 1, 1, 1, 1, 0, 0]
+    t0 = e.start
+    assert e.h.functions.creatorDue().call() == 0
+    assert e.reverts(e.h.functions.payCreator(), p, at=t0 + 40), "aucune minute close : rien a payer"
+    # Une heure plus tard : 60 minutes closes, sans que personne n'ait attrape quoi que ce soit
+    e.tx(e.h.functions.payCreator(), p, at=t0 + 3590)  # t0 + 3590 = 3600 pile : 60 secondes 59 passees
+    assert e.bal(SEC, c) == 60 and e.h.functions.timeSaved().call() == 60
+    assert e.h.functions.creatorPaidUntil().call() == e.now()
+    assert e.reverts(e.h.functions.payCreator(), p), "rien de plus a payer dans la meme minute"
+    # Un jour de plus : exactement 1 seconde par minute, jamais plus
+    e.tx(e.h.functions.payCreator(), e.a[5], at=t0 + 86400 + 100)
+    assert e.bal(SEC, c) == (e.now() + 1) // 60 - t0 // 60  # une par minute close depuis le lancement
+    assert e.bal(SEC, p) == 0 and e.bal(SEC, e.a[5]) == 0, "l'appelant ne recoit rien"
 
 
 @test
-def rien_pour_le_createur_si_lancement_apres_le_debut_du_temps_ferme():
-    e = Env(start=HOLIDAY_2026 + 10)
-    assert e.reverts(e.h.functions.payCreator(2026), e.a[1], at=JAN1_2027 + 1)
-    assert e.bal(SEC, e.creator) == 0
+def la_seconde_du_fondateur_commence_au_lancement():
+    # Lancement a la seconde 59 d'une minute : cette toute premiere seconde est deja au fondateur
+    e = Env(start=DEC1_2026 + 59)
+    assert e.start == DEC1_2026 + 59
+    e.tx(e.h.functions.payCreator(), e.a[1], at=DEC1_2026 + 60)
+    assert e.bal(SEC, e.creator) == 1
+    # Lancement a la seconde 0 : la seconde 59 d'avant n'existe pas, rien n'est du avant le lancement
+    e2 = Env(start=DEC1_2026 + 60)
+    assert e2.h.functions.creatorDue().call() == 0
+    assert e2.reverts(e2.h.functions.payCreator(), e2.a[1], at=DEC1_2026 + 118)
+    e2.tx(e2.h.functions.payCreator(), e2.a[1], at=DEC1_2026 + 119)
+    assert e2.bal(SEC, e2.creator) == 1
+
+
+@test
+def faucet_et_fondateur_se_partagent_le_temps_sans_chevauchement():
+    """Toutes les secondes d'une heure : 59 sur 60 au robinet, 1 sur 60 au fondateur, jamais les deux."""
+    e = Env(harness=True)
+    free = [s for s in range(DEC1_2026 + 7200, DEC1_2026 + 7200 + 3600) if e.h.functions.isSecondsFaucetSecond(s).call()]
+    assert len(free) == 3600 - 60
+    assert all(s % 60 != 59 for s in free)
+    # Aussi un jour ferie et une annee bissextile
+    for base in (HOLIDAY_2026 + 1000, JAN1_2028 + 360 * D + 5 * D - 7000):
+        n = sum(1 for s in range(base, base + 600) if e.h.functions.isSecondsFaucetSecond(s).call())
+        assert n == 600 - 10, n
+
+
+@test
+def chaque_seconde_va_au_robinet_ou_au_fondateur_jamais_aux_deux():
+    """Un bloc toutes les 2 secondes pendant 20 minutes : tout le temps est compte, une seule fois."""
+    e = Env()
+    m, t0 = e.a[1], e.start
+    t = t0 + 1
+    while t <= t0 + 1200:
+        e.tx(e.h.functions.catchSeconds(), m, at=t)
+        t += 2
+    last = e.now()
+    e.tx(e.h.functions.payCreator(), e.a[2], at=last + 1)
+    last = e.now()
+    caught, founder = e.bal(SEC, m), e.bal(SEC, e.creator)
+    covered = last - t0 + 1  # secondes [t0, last]
+    # Le robinet couvre [t0, t_dernier_bloc] ; le fondateur [t0, last]
+    assert founder == (last + 1) // 60 - t0 // 60
+    seconds_caught_range = [s for s in range(t0, e.h.functions.lastProcessedSecond().call() + 1)]
+    expected_faucet = sum(1 for s in seconds_caught_range if s % 60 != 59)
+    # Seuls les blocs attrapes comptent : un bloc sur deux commence a t-1, donc tout est couvert
+    assert caught == expected_faucet, (caught, expected_faucet)
+    assert e.h.functions.timeSaved().call() == caught + founder
+    assert caught + founder <= covered
 
 
 @test
@@ -404,7 +450,8 @@ def conservation_une_seconde_par_seconde():
     # En 2028, tout est actif. Une heure publique quelconque :
     h0 = JAN1_2028 + 40 * D + 5 * 3600
     free = sum(1 for s in range(h0, h0 + 3600) if e.h.functions.isSecondsFaucetSecond(s).call())
-    assert free == 3600 - 60 - 150 - 120 - 300, free
+    # 60 s de Minutes, 150 d'Heures, 120 de Jours, 300 de Mois, et 60 secondes du fondateur
+    assert free == 3600 - 60 - 150 - 120 - 300 - 60, free
     # Et chaque robinet a bien un lot a la periode suivante
     e.set_time(h0 + 3600 + 1)
     e.tx(e.h.functions.testMint(SEC, p, 0), e.a[0])
@@ -549,10 +596,14 @@ def invariant_temps_sauve_egal_valeur_de_tous_les_jetons():
     e.tx(e.h.functions.settle(MIN), q, at=active + 7200 + 5)
     assert e.bal(MIN, p) == 2  # celle du pionnier + celle du robinet
     check()
-    e.tx(e.h.functions.payCreator(2026), q, at=HOLIDAY_2026 + CLOSED + 5)
-    assert e.bal(MIN, e.creator) == 1 and e.bal(SEC, e.creator) == 1 + 3600 + 86400
+    pay_at = HOLIDAY_2026 + 5000
+    e.tx(e.h.functions.payCreator(), q, at=pay_at)
+    due = (pay_at + 1) // 60 - e.start // 60  # secondes 59 dans [start, pay_at]
+    assert e.bal(SEC, e.creator) == due and due > 100, due
     check()
-    e.tx(e.h.functions.catchSeconds(), q, at=HOLIDAY_2026 + CLOSED + 100)
+    e.tx(e.h.functions.catchSeconds(), q, at=HOLIDAY_2026 + 5100)
+    check()
+    e.tx(e.h.functions.payCreator(), p, at=HOLIDAY_2026 + 5200)
     check()
 
 
