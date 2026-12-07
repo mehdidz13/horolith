@@ -85,7 +85,7 @@ The easiest way is the page [mehdidz13.github.io/horolith](https://mehdidz13.git
 
 **Links.** [Contract on Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [hSEC token](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Official Uniswap v2 pair](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886) · [DexScreener](https://dexscreener.com/base/0xaEc11BC552e4786b97973027c150e04BCDC66886)
 
-**MetaMask may show a "high risk address" warning on hSEC.** The token is brand new, unknown to security services, and its code is not listed on its own. Check that the address is exactly `0xbAdeF1454AC82889610d629993FAD20DDddd315a`: the official addresses are the ones in this README only.
+**MetaMask may show a "high risk address" warning on hSEC.** The token is brand new and flagged by Blockaid, the security service MetaMask uses; a review has been requested. Its source is verified on [Basescan](https://basescan.org/address/0xbAdeF1454AC82889610d629993FAD20DDddd315a#code). Check that the address is exactly `0xbAdeF1454AC82889610d629993FAD20DDddd315a`: the official addresses are the ones in this README only.
 
 **Read this first.** This is a game token with no promise of value. The creator provides only symbolic liquidity (about 3 cents) and sells nothing. Most new tokens go to zero. Only risk what you can accept to lose. This is not financial advice.
 
@@ -128,14 +128,20 @@ Deployed on 5 December 2026 to Base (chain ID 8453), using Remix and MetaMask:
 - Constructor: Uniswap v2 factory = `0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6`, WETH = `0x4200000000000000000000000000000000000006`
 - Official hSEC/WETH pair (created empty, no liquidity): `0xaEc11BC552e4786b97973027c150e04BCDC66886`
 - Build: solc 0.8.26, EVM cancun, optimizer 200; single file `remix/Horolith_remix.sol`
-- Source verified (exact match) on Sourcify and Blockscout
+- Source verified for all seven contracts (core and the six tokens): exact match on Sourcify, verified on Basescan; the core is also verified on Blockscout
 - Details and the six token addresses: `Deploiement-Base.md`
 
 The addresses above are the only official ones. Any other address using the same name is not linked to this project.
 
 ### Symbolic liquidity (5 December 2026)
 
-The official pair holds **26 hSEC + 0.000025 ETH** (about 3 cents), added by the creator through the Uniswap interface, with a starting price close to the cost of catching a second. The LP tokens stay with the creator. No price is guaranteed, supported or defended; anyone who believes in the project can add liquidity. Details: `Deploiement-Base.md`.
+The official pair holds **26 hSEC + 0.000025 ETH** (about 3 cents), added by the creator through the Uniswap interface, with a starting price close to the cost of catching a second. No price is guaranteed, supported or defended; anyone who believes in the project can add liquidity. Details: `Deploiement-Base.md`.
+
+### Liquidity added and LP burned (7 December 2026)
+
+- The creator claimed his founder's seconds (`payCreator`, 3,428 hSEC) and added **1,000 hSEC + 0.00136 ETH** to the official pair: tx `0x38fe5ae158f967fb1f456d88f0638ed0ed94ed60397c6b4acadaea2bda41bd7c`. The pool then held 1,022 hSEC.
+- **All the creator's LP tokens were burned** (sent to `0x000000000000000000000000000000000000dEaD`): tx `0xd44b0771dcf082a142039fb445054d7db3f7c3e58639abfa2053d9b267724ed2`. This liquidity can never be withdrawn.
+- For future additions, the creator decides case by case whether to keep, lock or burn the LP tokens, and announces it on X.
 
 ## Rehearsal (Base Sepolia, previous rule)
 
@@ -144,7 +150,7 @@ A rehearsal ran on the Base Sepolia testnet (chain ID 84532), contract `0x5f05a7
 ## Still to do
 
 - [ ] Run `slither .`
-- [x] Symbolic liquidity added (about 3 cents for now); add a little each day.
+- [x] Symbolic liquidity added, then 1,000 hSEC added and the LP burned (7 December 2026); add more regularly.
 
 *A second gone never returns. Here, it leaves a trace.*
 
@@ -235,7 +241,7 @@ Le plus simple est la page [mehdidz13.github.io/horolith](https://mehdidz13.gith
 
 **Liens.** [Contrat sur Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [Jeton hSEC](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Paire officielle Uniswap v2](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886) · [DexScreener](https://dexscreener.com/base/0xaEc11BC552e4786b97973027c150e04BCDC66886)
 
-**MetaMask peut afficher une alerte « adresse à risque » sur hSEC.** Le jeton est tout neuf, inconnu des services de sécurité, et son code n'est pas listé à part. Vérifie que l'adresse est exactement `0xbAdeF1454AC82889610d629993FAD20DDddd315a` : les adresses officielles sont celles de ce README, et seulement elles.
+**MetaMask peut afficher une alerte « adresse à risque » sur hSEC.** Le jeton est tout neuf et signalé par Blockaid, le service de sécurité utilisé par MetaMask ; un réexamen a été demandé. Son code est vérifié sur [Basescan](https://basescan.org/address/0xbAdeF1454AC82889610d629993FAD20DDddd315a#code). Vérifie que l'adresse est exactement `0xbAdeF1454AC82889610d629993FAD20DDddd315a` : les adresses officielles sont celles de ce README, et seulement elles.
 
 **À lire avant tout.** C'est un jeton de joueur, sans aucune promesse de valeur. Le créateur n'apporte qu'une liquidité symbolique (environ 3 centimes) et ne vend rien. La plupart des nouveaux jetons tombent à zéro. Ne risque que ce que tu acceptes de perdre. Ceci n'est pas un conseil financier.
 
@@ -274,14 +280,20 @@ Déployé le 5 décembre 2026 sur Base (ID 8453), avec Remix et MetaMask :
 - Constructeur : fabrique Uniswap v2 = `0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6`, WETH = `0x4200000000000000000000000000000000000006`
 - Paire officielle hSEC/WETH (créée vide, sans aucune liquidité) : `0xaEc11BC552e4786b97973027c150e04BCDC66886`
 - Compilation : solc 0.8.26, EVM cancun, optimiseur 200 ; fichier unique `remix/Horolith_remix.sol`
-- Code vérifié (correspondance exacte) sur Sourcify et Blockscout
+- Code vérifié pour les sept contrats (cœur et six jetons) : correspondance exacte sur Sourcify, vérifiés sur Basescan ; le cœur l'est aussi sur Blockscout
 - Détails et adresses des six jetons : `Deploiement-Base.md`
 
 Les adresses ci-dessus sont les seules officielles. Toute autre adresse portant le même nom n'est pas liée à ce projet.
 
 ### Liquidité symbolique (5 décembre 2026)
 
-La paire officielle contient **26 hSEC + 0,000025 ETH** (environ 3 centimes), ajoutés par le créateur via l'interface Uniswap, avec un prix de départ proche du coût d'attraper une seconde. Les jetons LP restent chez le créateur. Aucun prix n'est garanti, soutenu ni défendu ; chacun qui croit au projet peut ajouter de la liquidité. Détails : `Deploiement-Base.md`.
+La paire officielle contient **26 hSEC + 0,000025 ETH** (environ 3 centimes), ajoutés par le créateur via l'interface Uniswap, avec un prix de départ proche du coût d'attraper une seconde. Aucun prix n'est garanti, soutenu ni défendu ; chacun qui croit au projet peut ajouter de la liquidité. Détails : `Deploiement-Base.md`.
+
+### Liquidité ajoutée et LP brûlés (7 décembre 2026)
+
+- Le créateur a réclamé ses secondes de fondateur (`payCreator`, 3 428 hSEC) et ajouté **1 000 hSEC + 0,00136 ETH** à la paire officielle : transaction `0x38fe5ae158f967fb1f456d88f0638ed0ed94ed60397c6b4acadaea2bda41bd7c`. La réserve contenait alors 1 022 hSEC.
+- **Tous les jetons LP du créateur ont été brûlés** (envoyés à `0x000000000000000000000000000000000000dEaD`) : transaction `0xd44b0771dcf082a142039fb445054d7db3f7c3e58639abfa2053d9b267724ed2`. Cette liquidité ne pourra jamais être retirée.
+- Pour les ajouts suivants, le créateur décide au cas par cas de garder, verrouiller ou brûler les jetons LP, et l'annonce sur X.
 
 ## Répétition (Base Sepolia, ancienne règle)
 
@@ -290,6 +302,6 @@ Une répétition a eu lieu sur le réseau de test Base Sepolia (ID 84532), contr
 ## Ce qui reste à faire
 
 - [ ] Lancer `slither .`
-- [x] Liquidité symbolique ajoutée (environ 3 centimes pour l'instant) ; en ajouter un peu chaque jour.
+- [x] Liquidité symbolique ajoutée, puis 1 000 hSEC ajoutés et LP brûlés (7 décembre 2026) ; en ajouter régulièrement.
 
 *Une seconde passée ne revient jamais. Ici, elle laisse une trace.*
