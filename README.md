@@ -2,6 +2,8 @@
 
 *English first. [Version française plus bas](#horolith--proof-of-time-version-française).*
 
+**Play in your browser: [mehdidz13.github.io/horolith](https://mehdidz13.github.io/horolith/)** (live counter of lost seconds, one-click catch with MetaMask).
+
 > Every second is born once. If no one catches it, it is lost forever.
 
 Contract for the **Base** network, Solidity 0.8.26. No admin, no pause, no hidden function: once deployed, nobody can change it.
@@ -62,9 +64,19 @@ With Foundry, `forge build` compiles the project as is. For a first automated se
 - X (Twitter): [x.com/Horolith](https://x.com/Horolith) (announcements; the only official account).
 - Be careful with copies: any channel, account or token that is not linked from this README is not official. The creator will never ask for your seed phrase or private key.
 
+## Founder's commitments
+
+The contract gives the creator one second in sixty, forever. It cannot stop him from selling them, so he makes these commitments in public. They are personal promises, not enforced by code, and anyone can check them on-chain at the creator address `0x4Bf25Af80437B2a8c2175B876489d3d9FCE9A802`.
+
+- **Reinvest:** part of the founder's seconds goes back into the official pair as liquidity, together with ETH, on a regular basis.
+- **Sell slowly:** the creator never sells more than 10% of his hSEC balance in any 7-day period.
+- **Report:** every liquidity addition and every sale is announced on [x.com/Horolith](https://x.com/Horolith).
+
+This is not a promise of value. It only limits what the creator himself does.
+
 ## How to catch your first second
 
-No website is needed: the contract is the interface. You need a wallet (MetaMask) on the **Base** network with a few cents of ETH.
+The easiest way is the page [mehdidz13.github.io/horolith](https://mehdidz13.github.io/horolith/): connect MetaMask on Base and press "Catch a second". You need a wallet (MetaMask) on the **Base** network with a few cents of ETH. To call the contract directly instead:
 
 1. Open [Remix](https://remix.ethereum.org), connect MetaMask on Base, and load the contract at `0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc` (use the single file `remix/Horolith_remix.sol` and "At Address").
 2. Call `catchSeconds()` and confirm in your wallet. If you were first in the block, you receive that block's seconds (at most 2); otherwise the call returns 0.
@@ -142,6 +154,8 @@ A rehearsal ran on the Base Sepolia testnet (chain ID 84532), contract `0x5f05a7
 
 > Chaque seconde naît une fois. Si personne ne l'attrape, elle est perdue pour toujours.
 
+**Jouer dans le navigateur : [mehdidz13.github.io/horolith](https://mehdidz13.github.io/horolith/)** (compteur en direct des secondes perdues, une seconde attrapée en un clic avec MetaMask).
+
 Contrat pour le réseau **Base**, en Solidity 0.8.26. Aucun administrateur, aucune pause, aucune fonction cachée : une fois déployé, personne ne peut le modifier.
 
 ## Contenu du dossier
@@ -200,9 +214,19 @@ Avec Foundry, `forge build` compile le projet tel quel. Pour une première analy
 - X (Twitter) : [x.com/Horolith](https://x.com/Horolith) (annonces ; seul compte officiel).
 - Méfie-toi des copies : tout canal, compte ou jeton qui n'est pas lié depuis ce README n'est pas officiel. Le créateur ne te demandera jamais ta phrase secrète ni ta clé privée.
 
+## Engagements du fondateur
+
+Le contrat donne au créateur une seconde sur soixante, pour toujours. Il ne peut pas l'empêcher de les vendre : le créateur prend donc ces engagements en public. Ce sont des promesses personnelles, non imposées par le code, que chacun peut vérifier on-chain à l'adresse du créateur `0x4Bf25Af80437B2a8c2175B876489d3d9FCE9A802`.
+
+- **Réinvestir :** une partie des secondes du fondateur retourne régulièrement dans la paire officielle en liquidité, avec de l'ETH.
+- **Vendre lentement :** le créateur ne vend jamais plus de 10 % de son solde de hSEC sur une période de 7 jours.
+- **Rendre compte :** chaque ajout de liquidité et chaque vente est annoncé sur [x.com/Horolith](https://x.com/Horolith).
+
+Ce n'est pas une promesse de valeur : cela limite seulement ce que fait le créateur lui-même.
+
 ## Comment attraper sa première seconde
 
-Aucun site n'est nécessaire : le contrat est l'interface. Il faut un portefeuille (MetaMask) sur le réseau **Base** avec quelques centimes d'ETH.
+Le plus simple est la page [mehdidz13.github.io/horolith](https://mehdidz13.github.io/horolith/) : connecte MetaMask sur Base et appuie sur « Catch a second ». Il faut un portefeuille (MetaMask) sur le réseau **Base** avec quelques centimes d'ETH. Pour appeler le contrat directement :
 
 1. Ouvre [Remix](https://remix.ethereum.org), connecte MetaMask sur Base et charge le contrat à l'adresse `0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc` (fichier unique `remix/Horolith_remix.sol`, option « At Address »).
 2. Appelle `catchSeconds()` et confirme dans ton portefeuille. Si tu es le premier du bloc, tu reçois les secondes de ce bloc (2 au plus) ; sinon l'appel renvoie 0.
