@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horolith: catch a second</title>
+<meta name="description" content="Every second is born once on Base. If nobody catches it, it is lost forever. Game token, no promise of value.">
+<style>
+  :root { --bg:#0d0f12; --panel:#15181d; --line:#262b33; --text:#e8e6e1; --muted:#8b9099; --accent:#f2a33a; --ok:#6fcf97; --warn:#eb5757; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font:600 14px/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.3em; color:var(--muted); margin:0 0 28px; }
+  .hook { font-size:26px; line-height:1.3; margin:0 0 32px; font-weight:500; }
+  .hook b { color:var(--accent); font-weight:600; }
+  .clock { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:24px; margin-bottom:20px; }
+  .big { font:600 44px/1.1 ui-monospace,Menlo,Consolas,monospace; color:var(--warn); font-variant-numeric:tabular-nums; }
+  .label { color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.08em; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:20px; }
+  .grid div { border-top:1px solid var(--line); padding-top:12px; }
+  .num { font:600 22px/1.2 ui-monospace,Menlo,Consolas,monospace; font-variant-numeric:tabular-nums; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin:24px 0 8px; }
+  button { font:600 16px/1 inherit; border:0; border-radius:8px; padding:14px 20px; cursor:pointer; }
+  .primary { background:var(--accent); color:#1a1205; }
+  .ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.45; cursor:default; }
+  #status { min-height:24px; color:var(--muted); font-size:14px; margin-top:8px; }
+  #status.ok { color:var(--ok); } #status.err { color:var(--warn); }
+  .card { border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-top:20px; font-size:14px; color:var(--muted); }
+  .card h2 { font-size:15px; color:var(--text); margin:0 0 8px; }
+  .card ul { margin:0; padding-left:18px; }
+  code { font:13px ui-monospace,Menlo,Consolas,monospace; color:var(--text); word-break:break-all; }
+  a { color:var(--accent); }
+  footer { margin-top:28px; font-size:13px; color:var(--muted); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr 1fr; } .big { font-size:34px; } .hook { font-size:22px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>HOROLITH · PROOF OF TIME · BASE</h1>
+  <p class="hook">Every second is born once. <b>If nobody catches it, it is lost forever.</b></p>
+
+  <section class="clock" aria-live="polite">
+    <div class="big" id="lost">…</div>
+    <div class="label">seconds lost forever since launch (approx.)</div>
+    <div class="grid">
+      <div><div class="num" id="elapsed">…</div><div class="label">seconds since launch</div></div>
+      <div><div class="num" id="saved">…</div><div class="label">seconds saved</div></div>
+      <div><div class="num" id="minute">…</div><div class="label">Minute pioneer</div></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="catchBtn">Connect wallet</button>
+    <button class="ghost" id="watchBtn" disabled>Add hSEC to wallet</button>
+  </div>
+  <div id="status"></div>
+  <div id="mine" class="label"></div>
+
+  <section class="card">
+    <h2>How it works</h2>
+    <ul>
+      <li>In each block, the first call to <code>catchSeconds()</code> receives that block's seconds (at most 2). Everyone else gets 0 and only pays gas (a fraction of a cent).</li>
+      <li>60 seconds condense into a Minute, then Hour, Day, Month, Year. The first wallet to forge each tier is its Pioneer, recorded on-chain forever.</li>
+      <li>The last second of every minute belongs to the creator, forever (1 in 60). It is written in the code. No admin, no pause, the contract cannot be changed.</li>
+      <li>Bots will win most blocks. A human catching one is possible, not guaranteed.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Read this first</h2>
+    <ul>
+      <li>Game token, <b>no promise of value</b>. Liquidity on the official pair is tiny. Only spend what you are fine losing.</li>
+      <li>MetaMask may show a "high risk" warning on hSEC: the token is new. A false-positive review has been requested. Check the addresses below.</li>
+      <li>Use a small wallet with a few cents of ETH on Base. Nobody from Horolith will ever ask for your seed phrase.</li>
+      <li>Contract: <code>0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc</code><br>hSEC: <code>0xbAdeF1454AC82889610d629993FAD20DDddd315a</code></li>
+    </ul>
+  </section>
+
+  <footer>
+    <a href="https://github.com/mehdidz13/horolith">Code and rules</a> ·
+    <a href="https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc">Contract on Blockscout</a> ·
+    <a href="https://dexscreener.com/base/0xaEc11BC552e4786b97973027c150e04BCDC66886">DexScreener</a> ·
+    <a href="https://x.com/Horolith">X</a> ·
+    <a href="https://t.me/Horolith">Telegram</a>
+    <p>This page only talks to the public contract. It holds no keys and stores nothing.</p>
+  </footer>
+</main>
+
+<script>
+const CORE = "0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc";
+const HSEC = "0xbAdeF1454AC82889610d629993FAD20DDddd315a";
+const BASE_HEX = "0x2105";
+const RPCS = ["https://mainnet.base.org", "https://base.blockscout.com/api/eth-rpc"];
+const SEL = { catchSeconds:"0xd7b8d34b", timeSaved:"0x6d2c01f1", startTime:"0x78e97925", creatorDue:"0xb7bf5d0b", totalSupply:"0x18160ddd", balanceOf:"0x70a08231", tierInfo:"0x35766f4b" };
+const CAUGHT_TOPIC = "0xb85f4ba6dbbb06a52dd6b0800f12f7eecade99beaf7e71a07e6041028123857c";
+
+let account = null, startTime = null, saved = 0n, due = 0n;
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString("en-US");
+const setStatus = (t, cls) => { const s = $("status"); s.textContent = t; s.className = cls || ""; };
+
+async function rpc(method, params) {
+  if (window.ethereum && account) {
+    try { return await window.ethereum.request({ method, params }); } catch (e) { /* fall back to public RPC */ }
+  }
+  for (const url of RPCS) {
+    try {
+      const r = await fetch(url, { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ jsonrpc:"2.0", id:1, method, params }) });
+      const j = await r.json();
+      if (j.result !== undefined) return j.result;
+    } catch (e) { /* try next */ }
+  }
+  throw new Error("network");
+}
+const call = (to, data) => rpc("eth_call", [{ to, data }, "latest"]);
+const word = (hex, i) => BigInt("0x" + (hex.slice(2).slice(i * 64, i * 64 + 64) || "0"));
+
+async function refresh() {
+  try {
+    if (startTime === null) startTime = Number(word(await call(CORE, SEL.startTime), 0));
+    saved = word(await call(CORE, SEL.timeSaved), 0);
+    due = word(await call(CORE, SEL.creatorDue), 0);
+    $("saved").textContent = fmt(saved);
+    const t = await call(CORE, SEL.tierInfo + "1".padStart(64, "0"));
+    const opened = word(t, 0) !== 0n;
+    const pioneer = t.slice(2).slice(64 + 24, 128);
+    $("minute").textContent = opened ? "0x" + pioneer.slice(0, 4) + "…" + pioneer.slice(-4) : "nobody yet";
+    if (account) {
+      const b = word(await call(HSEC, SEL.balanceOf + account.slice(2).toLowerCase().padStart(64, "0")), 0);
+      $("mine").textContent = "Your hSEC: " + fmt(b);
+    }
+  } catch (e) { setStatus("Could not reach Base right now. Retrying…", "err"); }
+}
+
+function tick() {
+  if (startTime === null) return;
+  const elapsed = Math.max(0, Math.floor(Date.now() / 1000) - startTime);
+  $("elapsed").textContent = fmt(elapsed);
+  // Lost = elapsed - everything saved - founder's seconds accrued but not yet paid (founder's seconds are never lost).
+  const lost = BigInt(elapsed) - saved - due;
+  $("lost").textContent = fmt(lost > 0n ? lost : 0n);
+}
+
+async function connect() {
+  if (!window.ethereum) { setStatus("No wallet found. Install MetaMask, or open this page in your wallet's browser.", "err"); return false; }
+  try {
+    const accs = await window.ethereum.request({ method:"eth_requestAccounts" });
+    account = accs[0];
+    const chain = await window.ethereum.request({ method:"eth_chainId" });
+    if (chain !== BASE_HEX) {
+      try { await window.ethereum.request({ method:"wallet_switchEthereumChain", params:[{ chainId: BASE_HEX }] }); }
+      catch (e) {
+        if (e.code === 4902) {
+          await window.ethereum.request({ method:"wallet_addEthereumChain", params:[{ chainId: BASE_HEX, chainName:"Base", nativeCurrency:{ name:"Ether", symbol:"ETH", decimals:18 }, rpcUrls:["https://mainnet.base.org"], blockExplorerUrls:["https://base.blockscout.com"] }] });
+        } else throw e;
+      }
+    }
+    $("catchBtn").textContent = "Catch a second";
+    $("watchBtn").disabled = false;
+    setStatus("Connected: " + account.slice(0, 6) + "…" + account.slice(-4));
+    refresh();
+    return true;
+  } catch (e) { setStatus("Connection cancelled.", "err"); return false; }
+}
+
+async function waitReceipt(hash) {
+  for (let i = 0; i < 60; i++) {
+    const r = await rpc("eth_getTransactionReceipt", [hash]);
+    if (r) return r;
+    await new Promise(res => setTimeout(res, 1500));
+  }
+  return null;
+}
+
+async function catchSecond() {
+  if (!account) { await connect(); return; }
+  const btn = $("catchBtn");
+  btn.disabled = true;
+  try {
+    setStatus("Confirm in your wallet…");
+    const hash = await window.ethereum.request({ method:"eth_sendTransaction", params:[{ from: account, to: CORE, data: SEL.catchSeconds }] });
+    setStatus("Racing for the block…");
+    const r = await waitReceipt(hash);
+    if (!r) { setStatus("Sent. Check it on Blockscout: " + hash, ""); return; }
+    if (r.status !== "0x1") { setStatus("The transaction failed. Nothing was caught.", "err"); return; }
+    const log = (r.logs || []).find(l => l.address.toLowerCase() === CORE.toLowerCase() && l.topics[0] === CAUGHT_TOPIC);
+    if (log) {
+      const n = word(log.data, 0);
+      setStatus("You caught " + n + (n === 1n ? " second" : " seconds") + ". It will never be lost.", "ok");
+    } else {
+      setStatus("Someone was faster in that block. Only the gas was spent. Try again.", "");
+    }
+    refresh();
+  } catch (e) {
+    setStatus(e && e.code === 4001 ? "Cancelled." : "Something went wrong: " + (e.message || e), "err");
+  } finally { btn.disabled = false; }
+}
+
+async function watch() {
+  try {
+    await window.ethereum.request({ method:"wallet_watchAsset", params:{ type:"ERC20", options:{ address: HSEC, symbol:"hSEC", decimals:0 } } });
+  } catch (e) { setStatus("Could not add the token.", "err"); }
+}
+
+$("catchBtn").addEventListener("click", catchSecond);
+$("watchBtn").addEventListener("click", watch);
+refresh().then(tick);
+setInterval(tick, 1000);
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
