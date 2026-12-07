@@ -71,7 +71,7 @@ No website is needed: the contract is the interface. You need a wallet (MetaMask
 3. Add the hSEC token to your wallet to see your balance: `0xbAdeF1454AC82889610d629993FAD20DDddd315a` (0 decimals).
 4. To play the race automatically, see [`scripts/catch.mjs`](scripts/catch.mjs). Use a dedicated wallet with a few cents of ETH, never your main one.
 
-**Links.** [Contract on Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [hSEC token](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Official Uniswap v2 pair](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886)
+**Links.** [Contract on Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [hSEC token](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Official Uniswap v2 pair](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886) · [DexScreener](https://dexscreener.com/base/0xaEc11BC552e4786b97973027c150e04BCDC66886)
 
 **MetaMask may show a "high risk address" warning on hSEC.** The token is brand new, unknown to security services, and its code is not listed on its own. Check that the address is exactly `0xbAdeF1454AC82889610d629993FAD20DDddd315a`: the official addresses are the ones in this README only.
 
@@ -209,7 +209,7 @@ Aucun site n'est nécessaire : le contrat est l'interface. Il faut un portefeuil
 3. Ajoute le jeton hSEC dans ton portefeuille pour voir ton solde : `0xbAdeF1454AC82889610d629993FAD20DDddd315a` (0 décimale).
 4. Pour jouer la course automatiquement, voir [`scripts/catch.mjs`](scripts/catch.mjs). Utilise un portefeuille dédié avec quelques centimes d'ETH, jamais ton portefeuille principal.
 
-**Liens.** [Contrat sur Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [Jeton hSEC](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Paire officielle Uniswap v2](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886)
+**Liens.** [Contrat sur Blockscout](https://base.blockscout.com/address/0x03261fB0a46Bd41da7Ea33af52a94e7100f63eBc) · [Jeton hSEC](https://base.blockscout.com/token/0xbAdeF1454AC82889610d629993FAD20DDddd315a) · [Paire officielle Uniswap v2](https://base.blockscout.com/address/0xaEc11BC552e4786b97973027c150e04BCDC66886) · [DexScreener](https://dexscreener.com/base/0xaEc11BC552e4786b97973027c150e04BCDC66886)
 
 **MetaMask peut afficher une alerte « adresse à risque » sur hSEC.** Le jeton est tout neuf, inconnu des services de sécurité, et son code n'est pas listé à part. Vérifie que l'adresse est exactement `0xbAdeF1454AC82889610d629993FAD20DDddd315a` : les adresses officielles sont celles de ce README, et seulement elles.
 
